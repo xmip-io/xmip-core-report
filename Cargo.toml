@@ -3,7 +3,7 @@ name = "xmip-core-report"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-report"
+repository = "https://github.com/xmip-io/xmip-core-report"
 description = "Reportable data contracts for Xmip, every Report in one list, the Quest seam and the Regulation Quest."
 
 [dependencies]
