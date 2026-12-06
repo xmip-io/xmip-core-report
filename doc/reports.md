@@ -1,7 +1,5 @@
 # The Reports
 
-Moved here from the estate root on 2026-09-12 (ADR-0020 clause 3: the document lives where its subject lives).
-
 `xmip-core-report` answers *what happened over a period*, and *what an
 installation shows* when a Quest probes it.
 
@@ -42,8 +40,8 @@ entry not built yet is listed and says *not yet available*. The list is
 
 What an operator or an auditor asks is in the list, never a second copy of
 a view: the Locations and the Subscriptions are their own views, and were
-taken out of the list on 2026-11-12 (the owner, the same day: *lets reflect
-over what is actually needed. Compile Time we can drop*; ADR-0072,
+taken out of the list on 2026-11-12 (the owner, the same day: *let's
+reflect over what is actually needed. Compile Time we can drop*; ADR-0072,
 amendment 2026-11-12).
 
 Two are mandatory: the Firewall Report and the Security Report, whose
@@ -65,15 +63,12 @@ record of each Report is the time its entry shows.
 ## The Firewall Report
 
 A security review board asks for it before Xmip is permitted onto a
-network, and neither the board nor the network's owner knows to ask for a
-report by name: a report that must be requested before it exists is a
-report nobody has. It is derived, never authored: every TCP and UDP port,
+network. It is derived, never authored: every TCP and UDP port,
 every path a file-based Location touches and every protocol exposed,
 inbound and outbound, computable from the Receive and Send Locations and
 their transports' configuration. A hand-written network document describes
 what someone believed the estate did when they wrote it, which is the
-failure mode this replaces. Recovered from the `_origins` design export,
-2026-08-26; its Quest is not built yet.
+failure mode this replaces. Its Quest is not built yet.
 
 ## The Security Report: identity and isolation
 
@@ -83,15 +78,17 @@ is derived, never authored: every identity context, its class and where it
 runs, and every isolation rule of ADR-0022 evaluated on it with its result,
 computable from the identity contexts and those rules, so a Quest probes
 for it. It presents what the rules found and never says an installation
-complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10). Recovered
-from the `_origins` design export, 2026-08-26; its Quest is not built yet.
+complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10). Its Quest is
+not built yet.
 
 ## The Regulation Report
 
 It presents what the Regulation Quest probes: the first Quest, and the
 seam every later one uses (ADR-0072). One Quest, the regulation its
-parameter — GDPR, the patient data law, the Cyber Resilience Act, NIS2, the
-AI Act — and a module may add one. For each of the regulation's
+parameter — the General Data Protection Regulation (GDPR), the patient
+data law, the Cyber Resilience Act, the second Network and Information
+Security Directive (NIS2), the Artificial Intelligence Act — and a module
+may add one. For each of the regulation's
 requirements the Quest probes for the evidence or the gap, or that it does
 not apply, and for the actions that close a gap; the operator applies an
 action, the Quest never does. The Report presents evidence and gaps and
