@@ -33,7 +33,7 @@ entry not built yet is listed and says *not yet available*. The list is
 | Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Not yet |
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Not yet: no reader presents them; the Topology draws them |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
-| Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Not yet |
+| Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Yes, below |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
 | Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Not yet |
 | Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Not yet: decided (ADR-0072, amendment 2026-11-11) |
@@ -68,7 +68,37 @@ every path a file-based Location touches and every protocol exposed,
 inbound and outbound, computable from the Receive and Send Locations and
 their transports' configuration. A hand-written network document describes
 what someone believed the estate did when they wrote it, which is the
-failure mode this replaces. Its Quest is not built yet.
+failure mode this replaces.
+
+Its Quest, `FirewallQuest` (`firewall.rs`; ADR-0072, amendment
+2026-12-08; the owner, 2026-12-08: *For sure the investigating firewall
+report has to be there*), takes no parameter and probes the node it is
+opened for. Each **crossing** the node makes is a row — inbound first, its
+operate listener, its Storage listener where it keeps Xmip Storage and each
+Receive Location placed on it; then each operate listener and Storage node
+it reaches and each Send Port placed on it — with its node, direction,
+protocol, port or path, peer and result, and what the runtime says of it as
+the row's tooltip. Each is tried against the firewall the cluster's file
+names in `[environment] firewall`, read from beside it
+(`configure::firewall`, the one check the System Tests' far ends enforce),
+and never taken:
+
+- *open*: let into the node, by an opening of the firewall or from a node
+  inside the cluster with no firewall between;
+- *reachable*: let out of the node to its peer, alike;
+- *refused*: no opening lets it through; a Location behind the firewall is
+  shown once for every far end of its side, the forbidden pairs beside the
+  open ones;
+- *not tried*: the cluster's file names no firewall.
+
+It reads at two levels: the node, with a tally of the four; and the rows,
+each in full, so opening a row is refused in words. The command line opens
+it as `xmip report Firewall --configuration <path> --node <node>`,
+PowerShell as `Get-XmipReport -Name Firewall -Configuration <path> -Node
+<node>`, and the Reports view at `/reports?report=Firewall`. The Reference
+Environment's firewall is
+`test/core/system-test/configuration/reference-environment-firewall.toml`
+(ADR-0028, amendment 2026-12-08).
 
 ## The Security Report: identity and isolation
 

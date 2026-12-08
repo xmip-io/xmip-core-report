@@ -189,6 +189,18 @@ pub fn opened(
     Ok((answer.to_string(), took))
 }
 
+/// The columns a Quest's rows show, in order, as `xmip_operate.h` section
+/// 25 names them: each row member's `key`, the `heading` a surface shows
+/// over it, and what it `means`, its tooltip. A surface shows a row's
+/// members by these and keeps no column of its own.
+#[must_use]
+pub fn columns(columns: &[(&str, &str, &str)]) -> Value {
+    columns
+        .iter()
+        .map(|(key, heading, means)| json!({ "key": key, "heading": heading, "means": means }))
+        .collect()
+}
+
 /// `took` in whole milliseconds, as the answer and the audit say it.
 #[must_use]
 pub fn milliseconds(took: Duration) -> u64 {

@@ -8,6 +8,7 @@
 //! it (ADR-0068). A Quest reads what it probes and changes nothing: the
 //! actions it offers are the operator's to apply.
 
+use configure::firewall::{Crossing, Firewall};
 use configure::{ConfiguredLocation, XmipConfigurationDocument};
 use xcore::settings::Applies;
 
@@ -39,6 +40,18 @@ pub trait Installation {
     /// `audit`, as [`XmipConfigurationDocument::domains`] names it — is kept
     /// at rest, as Xmip Storage reads its table.
     fn at_rest(&self, domain: &str) -> AtRest;
+
+    /// Every crossing the node makes, as the cluster's file places its
+    /// work and its firewall opens it (`configure::firewall::crossings`);
+    /// none where the node was not probed over a cluster's file. Why they
+    /// could not be told, where the firewall the file names could not be
+    /// read or its work not placed: the Firewall Quest's alone to refuse
+    /// over, so every other Quest probes the file all the same.
+    fn crossings(&self) -> Result<&[Crossing], &str>;
+
+    /// The firewall the cluster's environment declares, where it declares
+    /// one (`configure::firewall::named`).
+    fn firewall(&self) -> Option<&Firewall>;
 }
 
 /// What a Location's technology declares of its wire.

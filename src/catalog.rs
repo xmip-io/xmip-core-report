@@ -13,6 +13,7 @@
 use abi::operate::{audit, dead_message, report};
 use serde_json::Value;
 
+use crate::firewall::FirewallReport;
 use crate::quest::Installation;
 use crate::regulation::RegulationReport;
 
@@ -217,19 +218,13 @@ const QUICK: [Own; 6] = [
     },
 ];
 
-/// Xmip's own Reports a Quest probes for after the Regulation Report, in
-/// the order the list shows them: none built yet. Security takes in each
-/// identity context and the isolation rules evaluated on it (ADR-0022
-/// clause 5); Resilience what Redundancy and Fail Over were named for; the
-/// Dependency Quest every gap per integration (ADR-0072, amendment
-/// 2026-11-11), what Sanity was named for.
-const QUESTS: [Own; 4] = [
-    Own {
-        name: "Firewall",
-        covers: "Every TCP and UDP port, every path a file-based Location touches and every \
-                 protocol a node opens or reaches, inbound and outbound.",
-        data: Data::Quest(None),
-    },
+/// Xmip's own Reports a Quest probes for after the Regulation Report and
+/// the Firewall Report, in the order the list shows them: none built yet.
+/// Security takes in each identity context and the isolation rules
+/// evaluated on it (ADR-0022 clause 5); Resilience what Redundancy and Fail
+/// Over were named for; the Dependency Quest every gap per integration
+/// (ADR-0072, amendment 2026-11-11), what Sanity was named for.
+const QUESTS: [Own; 3] = [
     Own {
         name: "Security",
         covers: "Every identity context, its class and where it runs, and every isolation \
@@ -257,13 +252,14 @@ pub struct Reports {
 }
 
 impl Reports {
-    /// Xmip's own: the quick ones, then the Regulation Report, then the
-    /// other Quests.
+    /// Xmip's own: the quick ones, then the Regulation Report and the
+    /// Firewall Report, then the other Quests.
     #[must_use]
     pub fn standard() -> Self {
         let own = |own: &Own| Box::new(*own) as Box<dyn Report>;
         let mut held: Vec<Box<dyn Report>> = QUICK.iter().map(own).collect();
         held.push(Box::new(RegulationReport::default()));
+        held.push(Box::new(FirewallReport));
         held.extend(QUESTS.iter().map(own));
         Self { held }
     }

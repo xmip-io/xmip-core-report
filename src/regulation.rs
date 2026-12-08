@@ -15,6 +15,7 @@
 
 use serde_json::{Value, json};
 
+use crate::answer::columns;
 use crate::catalog::{Data, Probe, Report};
 use crate::finding::{Action, Behind, Finding, State};
 use crate::gdpr::Gdpr;
@@ -22,6 +23,17 @@ use crate::quest::{Installation, Quest};
 
 /// The Regulation Quest's name, and the Regulation Report's.
 pub const NAME: &str = "Regulation";
+
+/// The columns of a row, in order: the member, its heading, what it means.
+const COLUMNS: [(&str, &str, &str); 3] = [
+    ("state", "State", "Evidence, a gap, or not applicable"),
+    (
+        "name",
+        "Requirement",
+        "What the regulation asks, in a few words",
+    ),
+    ("citation", "Citation", "Where the regulation says it"),
+];
 
 /// The Regulation Report's levels (the owner, 2026-11-08).
 const LEVELS: &[&str] = &[
@@ -315,6 +327,7 @@ fn answered(probed: &Probed, row: Option<&str>) -> Result<Value, String> {
             .iter()
             .map(|(state, count)| json!({ "state": state.words(), "count": count }))
             .collect::<Vec<_>>(),
+        "columns": columns(&COLUMNS),
         "rows": rows,
     });
     if let Some(name) = row {

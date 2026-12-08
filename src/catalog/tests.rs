@@ -104,7 +104,7 @@ fn a_module_adds_a_report_after_xmips_and_a_second_of_one_name_is_refused() {
 }
 
 #[test]
-fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() {
+fn every_quest_but_the_regulation_and_the_firewall_and_two_quick_reports_are_not_yet_available() {
     let reports = Reports::standard();
     let unavailable: Vec<&str> = reports
         .iter()
@@ -118,7 +118,6 @@ fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() 
             "Capacity",
             "Expiring certificates and secrets",
             "Parties",
-            "Firewall",
             "Security",
             "Resilience",
             "Dependency",

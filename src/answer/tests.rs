@@ -73,10 +73,16 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
     assert_eq!(regulation["expect"], NOT_PROBED);
     let firewall = named(&list, "Firewall");
     assert_eq!(
-        (&firewall["kind"], &firewall["expect"]),
-        (&json!(1), &json!(NOT_YET))
+        (&firewall["kind"], &firewall["expect"], &firewall["row"]),
+        (&json!(1), &json!(NOT_PROBED), &json!("crossing"))
     );
     assert!(firewall.get("parameter").is_none());
+    assert_eq!(firewall["levels"].as_array().map(Vec::len), Some(2));
+    let security = named(&list, "Security");
+    assert_eq!(
+        (&security["kind"], &security["expect"]),
+        (&json!(1), &json!(NOT_YET))
+    );
 }
 
 #[test]
@@ -86,7 +92,8 @@ fn the_time_to_expect_is_the_last_probes_where_one_was_made() {
     assert_eq!(regulation["took_ms"], 4);
     assert_eq!(regulation["probed_at"], "2026-11-10T12:00:00Z");
     assert_eq!(regulation["expect"], "last probe took 4 ms");
-    for quick_or_unbuilt in ["Audit", "Firewall"] {
+    assert_eq!(named(&probed, "Firewall")["took_ms"], 4);
+    for quick_or_unbuilt in ["Audit", "Security"] {
         assert!(named(&probed, quick_or_unbuilt).get("took_ms").is_none());
     }
     let instant = list(&Kept(Some(0)));
@@ -111,7 +118,8 @@ fn last_probes_that_cannot_be_read_leave_every_report_listed_and_say_why() {
     );
     assert_eq!(list["unread"], "FAILED: the audit could not be read.");
     assert_eq!(named(&list, "Regulation")["expect"], UNREAD);
-    assert_eq!(named(&list, "Firewall")["expect"], NOT_YET);
+    assert_eq!(named(&list, "Firewall")["expect"], UNREAD);
+    assert_eq!(named(&list, "Security")["expect"], NOT_YET);
 }
 
 #[test]
@@ -267,10 +275,16 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "no Report is named 'Nowhere'; there are: Audit, ",
         ),
         (
+            "Security",
+            None,
+            None,
+            "the Security Report is not yet available",
+        ),
+        (
             "Firewall",
             None,
-            None,
-            "the Firewall Report is not yet available",
+            Some("the first"),
+            "shows each crossing in full in its rows and opens none further",
         ),
         ("Audit", None, None, "which xmip_audit_read_v1 reads"),
         (

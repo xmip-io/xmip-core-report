@@ -1,10 +1,12 @@
 //! An installation as a test composes it, placed once for every test of
 //! this crate: a configuration read from TOML, each Location's wire by its
-//! name, and each data domain kept as said.
+//! name, each data domain kept as said, and, sliced from a cluster's file,
+//! every crossing its node makes and the firewall that file names.
 
 use std::collections::BTreeMap;
 
-use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml};
+use configure::firewall::{Crossing, Firewall, crossings};
+use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml, slice};
 use xcore::settings::Applies;
 
 use crate::quest::{AtRest, Installation, Quest, Wire};
@@ -23,6 +25,8 @@ pub struct Composed {
     configuration: XmipConfigurationDocument,
     wires: BTreeMap<&'static str, Wire>,
     at_rest: BTreeMap<&'static str, AtRest>,
+    crossings: Vec<Crossing>,
+    firewall: Option<Firewall>,
 }
 
 impl Composed {
@@ -32,6 +36,22 @@ impl Composed {
             configuration: parse_toml(&format!("{HEAD}{tables}")).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
+            crossings: Vec::new(),
+            firewall: None,
+        }
+    }
+
+    /// The node `node` of the cluster's file `cluster`, sliced, with every
+    /// crossing it makes, behind the firewall `firewall` declares where one
+    /// does.
+    pub fn sliced(cluster: &str, node: &str, firewall: Option<&str>) -> Self {
+        let firewall = firewall.map(|text| Firewall::read(text).expect("the firewall reads"));
+        Self {
+            configuration: parse_toml(&slice(cluster, node).expect("sliced")).expect("parses"),
+            wires: BTreeMap::new(),
+            at_rest: BTreeMap::new(),
+            crossings: crossings(cluster, node, firewall.as_ref()).expect("crossed"),
+            firewall,
         }
     }
 
@@ -70,5 +90,13 @@ impl Installation for Composed {
 
     fn at_rest(&self, domain: &str) -> AtRest {
         self.at_rest.get(domain).copied().unwrap_or(AtRest::Sealed)
+    }
+
+    fn crossings(&self) -> Result<&[Crossing], &str> {
+        Ok(&self.crossings)
+    }
+
+    fn firewall(&self) -> Option<&Firewall> {
+        self.firewall.as_ref()
     }
 }

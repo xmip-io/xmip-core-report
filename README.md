@@ -17,8 +17,9 @@ derived from configuration and records, never authored by hand.
 
 The Quest seam is here (ADR-0072): a `Quest` probes an `Installation`
 handed to it — a node's configuration as `xmip-core-configure` reads it,
-and what a Location's technology declares of its wire and how each data
-domain is kept at rest — and changes nothing. The first Quest is the
+and what a Location's technology declares of its wire, how each data
+domain is kept at rest, and each crossing it makes behind the firewall its
+cluster's file names — and changes nothing. The first Quest is the
 Regulation Quest, `RegulationQuest`
 ([built, not in the assembled service](../../../../doc/architecture/estate-map.md#regulation-quest)):
 one Quest, the regulation a parameter from an open set, `Regulations`, to
@@ -57,7 +58,13 @@ says *not yet available*. The Regulation Quest is listed as the Regulation
 Report, `RegulationReport`, its parameter the regulation and its row a
 requirement; the JSON it answers, its tally each state's words and count,
 is shaped in `regulation.rs` beside its Quest, the example a module's Quest
-follows.
+follows. The Firewall Quest, `FirewallQuest`, listed as the Firewall
+Report, `FirewallReport` (`firewall.rs`; ADR-0072, amendment 2026-12-08),
+takes no parameter: a row per crossing the node makes, tried against the
+firewall its cluster's file names beside it (`configure::firewall`), each
+open, reachable, refused or not tried, at two levels. Every answer names
+its `columns` — a key, a heading and what it means — so a surface draws the
+rows of any Quest without a list of its own (`answer::columns`).
 
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and
