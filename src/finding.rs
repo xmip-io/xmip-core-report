@@ -1,11 +1,12 @@
 //! What a probe of one requirement found (ADR-0072): its state, what it
-//! says, the Locations, Streams and settings behind it, and the actions
-//! that close a gap.
+//! says, the Locations, Streams, settings and records behind it, and the
+//! actions that close a gap.
 //!
 //! A finding presents evidence and gaps. It never judges whether an
 //! installation meets a regulation: that is the customer's legal judgment
 //! (the owner, 2026-11-08).
 
+use configure::ConfiguredLocation;
 use xcore::StreamId;
 use xcore::settings::Applies;
 
@@ -33,7 +34,7 @@ impl State {
     }
 }
 
-/// What a finding rests on: a Location, a Stream or a setting.
+/// What a finding rests on: a Location, a Stream, a setting or a record.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Behind {
     /// A Receive (`side` [`Applies::Receive`]) or Send Location, by name.
@@ -43,6 +44,40 @@ pub enum Behind {
     /// A setting, by its key in the node's configuration — `store.key_store`
     /// — and the value it has there.
     Setting { key: String, value: String },
+    /// A record of Xmip's own that says what Xmip does whatever a node's
+    /// configuration says, by its name: `ADR-0045`.
+    Record(String),
+}
+
+impl Behind {
+    /// The setting `key`, saying `value`.
+    #[must_use]
+    pub fn setting(key: impl Into<String>, value: impl Into<String>) -> Self {
+        Self::Setting {
+            key: key.into(),
+            value: value.into(),
+        }
+    }
+
+    /// The Location `name`, on `side`.
+    #[must_use]
+    pub fn location(side: Applies, name: impl Into<String>) -> Self {
+        Self::Location {
+            side,
+            name: name.into(),
+        }
+    }
+
+    /// Each Location of `located`, on its side, in its order.
+    #[must_use]
+    pub fn located<'c>(
+        located: impl IntoIterator<Item = (Applies, &'c ConfiguredLocation)>,
+    ) -> Vec<Self> {
+        located
+            .into_iter()
+            .map(|(side, location)| Self::location(side, location.name.clone()))
+            .collect()
+    }
 }
 
 /// An action that closes a gap. The operator applies it; a Quest never
@@ -57,6 +92,20 @@ pub enum Action {
     Outside { says: String },
     /// What would close the gap is not yet available in Xmip.
     NotYetAvailable { says: String },
+}
+
+impl Action {
+    /// Something done outside Xmip, saying what.
+    #[must_use]
+    pub fn outside(says: impl Into<String>) -> Self {
+        Self::Outside { says: says.into() }
+    }
+
+    /// What is not yet available in Xmip, saying what.
+    #[must_use]
+    pub fn not_yet(says: impl Into<String>) -> Self {
+        Self::NotYetAvailable { says: says.into() }
+    }
 }
 
 /// What a probe of one requirement found.

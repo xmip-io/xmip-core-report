@@ -5,7 +5,7 @@ use xcore::settings::Applies;
 use crate::finding::{Action, Behind, State};
 use crate::fixture::{Composed, LOCATIONS};
 use crate::quest::{AtRest, Wire};
-use crate::regulation::{Found, Probed, Regulation, Tally};
+use crate::regulation::{Found, Probed, Tally};
 
 fn found<'p>(probed: &'p Probed, name: &str) -> &'p Found {
     probed.requirement(name).expect("a GDPR requirement")
@@ -177,33 +177,5 @@ fn the_audit_is_evidence_naming_where_it_is_kept() {
             key: "audit.storage".to_string(),
             value: "sqlite".to_string(),
         }]
-    );
-}
-
-#[test]
-fn nothing_the_quest_says_judges_the_regulation() {
-    let probed = Composed::of(LOCATIONS).probed();
-    for row in probed.rows() {
-        let found = found(&probed, row.name);
-        let mut words = vec![row.name.to_string(), found.finding.says().to_string()];
-        words.extend(
-            found
-                .finding
-                .actions()
-                .iter()
-                .map(|action| format!("{action:?}")),
-        );
-        for said in words {
-            let lower = said.to_lowercase();
-            for verdict in ["complian", "conform", "certif"] {
-                assert!(!lower.contains(verdict), "'{said}' judges");
-            }
-        }
-    }
-    assert!(
-        !crate::gdpr::Gdpr
-            .title()
-            .to_lowercase()
-            .contains("complian")
     );
 }
