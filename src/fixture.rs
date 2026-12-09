@@ -1,11 +1,12 @@
 //! An installation as a test composes it, placed once for every test of
 //! this crate: a configuration read from TOML, each Location's wire by its
 //! name, each data domain kept as said, and, sliced from a cluster's file,
-//! every crossing its node makes and the firewall that file names.
+//! every crossing its nodes make, the firewall that file names and what
+//! the nodes attempted across it.
 
 use std::collections::BTreeMap;
 
-use configure::firewall::{Crossing, Firewall, crossings};
+use configure::firewall::{Crossing, Firewall, every_crossing};
 use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml, slice};
 use xcore::settings::Applies;
 
@@ -27,6 +28,7 @@ pub struct Composed {
     at_rest: BTreeMap<&'static str, AtRest>,
     crossings: Vec<Crossing>,
     firewall: Option<Firewall>,
+    attempted: Option<Vec<observe::Crossing>>,
 }
 
 impl Composed {
@@ -38,26 +40,34 @@ impl Composed {
             at_rest: BTreeMap::new(),
             crossings: Vec::new(),
             firewall: None,
+            attempted: None,
         }
     }
 
     /// The node `node` of the cluster's file `cluster`, sliced, with every
-    /// crossing it makes, behind the firewall `firewall` declares where one
-    /// does.
+    /// crossing each of its nodes makes, behind the firewall `firewall`
+    /// declares where one does.
     pub fn sliced(cluster: &str, node: &str, firewall: Option<&str>) -> Self {
         let firewall = firewall.map(|text| Firewall::read(text).expect("the firewall reads"));
         Self {
             configuration: parse_toml(&slice(cluster, node).expect("sliced")).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
-            crossings: crossings(cluster, node, firewall.as_ref()).expect("crossed"),
+            crossings: every_crossing(cluster, firewall.as_ref()).expect("crossed"),
             firewall,
+            attempted: None,
         }
     }
 
     /// The Location `name`'s wire declared `wire`.
     pub fn wire(mut self, name: &'static str, wire: Wire) -> Self {
         self.wires.insert(name, wire);
+        self
+    }
+
+    /// What the nodes attempted, as a publication says it.
+    pub fn attempted(mut self, attempted: Vec<observe::Crossing>) -> Self {
+        self.attempted = Some(attempted);
         self
     }
 
@@ -98,5 +108,9 @@ impl Installation for Composed {
 
     fn firewall(&self) -> Option<&Firewall> {
         self.firewall.as_ref()
+    }
+
+    fn attempted(&self) -> Option<&[observe::Crossing]> {
+        self.attempted.as_deref()
     }
 }

@@ -41,17 +41,23 @@ pub trait Installation {
     /// at rest, as Xmip Storage reads its table.
     fn at_rest(&self, domain: &str) -> AtRest;
 
-    /// Every crossing the node makes, as the cluster's file places its
-    /// work and its firewall opens it (`configure::firewall::crossings`);
-    /// none where the node was not probed over a cluster's file. Why they
-    /// could not be told, where the firewall the file names could not be
-    /// read or its work not placed: the Firewall Quest's alone to refuse
-    /// over, so every other Quest probes the file all the same.
+    /// Every crossing each node of the cluster makes, as the cluster's file
+    /// places its work and its firewall opens it
+    /// (`configure::firewall::crossings`); none where the node was not
+    /// probed over a cluster's file. Why they could not be told, where the
+    /// firewall the file names could not be read or its work not placed:
+    /// the Firewall Quest's alone to refuse over, so every other Quest
+    /// probes the file all the same.
     fn crossings(&self) -> Result<&[Crossing], &str>;
 
     /// The firewall the cluster's environment declares, where it declares
     /// one (`configure::firewall::named`).
     fn firewall(&self) -> Option<&Firewall>;
+
+    /// What the nodes attempted across the firewall, as the publication
+    /// handed in says (`observe::Crossing`); none where no publication was
+    /// handed in, so nothing is counted.
+    fn attempted(&self) -> Option<&[observe::Crossing]>;
 }
 
 /// What a Location's technology declares of its wire.

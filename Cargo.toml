@@ -18,5 +18,15 @@ abi = { workspace = true }
 # The list and what a Quest found, answered as the header's JSON, in memory
 # only (ADR-0031 clause 2).
 serde_json = "1"
+# What the nodes attempted across the firewall, as they publish it, set
+# beside the crossings the cluster's file declares (ADR-0072, amendment
+# 2026-12-08).
+observe = { workspace = true }
+# When a crossing was last attempted, as RFC 3339 in UTC.
+codec = { workspace = true }
+
+[dev-dependencies]
+# The test cluster, whose nodes the Firewall Quest's tests are written with.
+configure = { workspace = true, features = ["test-support"] }
 
 [lints]

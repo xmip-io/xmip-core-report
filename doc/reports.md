@@ -72,31 +72,46 @@ failure mode this replaces.
 
 Its Quest, `FirewallQuest` (`firewall.rs`; ADR-0072, amendment
 2026-12-08; the owner, 2026-12-08: *For sure the investigating firewall
-report has to be there*), takes no parameter and probes the node it is
-opened for. Each **crossing** the node makes is a row — inbound first, its
-operate listener, its Storage listener where it keeps Xmip Storage and each
+report has to be there*; *Open and closed, what are Xmip banging*), takes
+no parameter and probes every node of the cluster whose file it is opened
+over. Each **crossing** a node makes is a row — inbound first, its operate
+listener, its Storage listener where it keeps Xmip Storage and each
 Receive Location placed on it; then each operate listener and Storage node
 it reaches and each Send Port placed on it — with its node, direction,
-protocol, port or path, peer and result, and what the runtime says of it as
-the row's tooltip. Each is tried against the firewall the cluster's file
-names in `[environment] firewall`, read from beside it
-(`configure::firewall`, the one check the System Tests' far ends enforce),
-and never taken:
+protocol, port or path, other side, what the firewall declares, attempts,
+refused and last attempt, and what the runtime says of it as the row's
+tooltip. The firewall is the one the cluster's file names in
+`[environment] firewall`, read from beside it (`configure::firewall`, the
+one check the System Tests' far ends enforce): *open* where an opening lets
+the crossing through, or it stays inside the cluster; *closed* where none
+does, a Location behind the firewall shown once for every far end of its
+side; *not declared* where no firewall or no far end is named. The
+attempts are what the nodes published (`observe::Crossing`): each node
+counts a send as its transport is tried, refused where the operating
+system or a firewall refused it on its way, and a Stream as it arrives,
+and carries the counts in Xmip Storage with the commits it makes anyway.
+A row comes to one state, in the order the rows are set out:
 
-- *open*: let into the node, by an opening of the firewall or from a node
-  inside the cluster with no firewall between;
-- *reachable*: let out of the node to its peer, alike;
-- *refused*: no opening lets it through; a Location behind the firewall is
-  shown once for every far end of its side, the forbidden pairs beside the
-  open ones;
-- *not tried*: the cluster's file names no firewall.
+- *refused*: attempted and refused at least once;
+- *undeclared*: attempted with no opening naming it, or at a place no
+  crossing of the file is at, which is a row of its own;
+- *unused*: open, never attempted;
+- *used*: open, attempted, never refused;
+- *closed*: shut, never attempted;
+- *not declared*: nothing declared, never attempted;
+- *not counted*: a crossing inside the cluster, which no node counts, or
+  every row where no publication was handed in.
 
-It reads at two levels: the node, with a tally of the four; and the rows,
-each in full, so opening a row is refused in words. The command line opens
-it as `xmip report Firewall --configuration <path> --node <node>`,
-PowerShell as `Get-XmipReport -Name Firewall -Configuration <path> -Node
-<node>`, and the Reports view at `/reports?report=Firewall`. The Reference
-Environment's firewall is
+It reads at two levels: the cluster's nodes, with a tally of the seven;
+and the rows, each in full, so opening a row is refused in words. The
+command line opens it as `xmip report Firewall --configuration <path>
+--node <node> --publication <path>`, PowerShell as `Get-XmipReport -Name
+Firewall -Configuration <path> -Node <node> -Publication <path>`, both
+taking a publication's file, and the Reports view at
+`/reports?report=Firewall` with the publication it follows. An inbound
+attempt the machine's own firewall drops never reaches a node, so it is
+counted nowhere yet (open problem 454). The Reference Environment's
+firewall is
 `test/core/system-test/configuration/reference-environment-firewall.toml`
 (ADR-0028, amendment 2026-12-08).
 

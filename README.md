@@ -60,9 +60,14 @@ requirement; the JSON it answers, its tally each state's words and count,
 is shaped in `regulation.rs` beside its Quest, the example a module's Quest
 follows. The Firewall Quest, `FirewallQuest`, listed as the Firewall
 Report, `FirewallReport` (`firewall.rs`; ADR-0072, amendment 2026-12-08),
-takes no parameter: a row per crossing the node makes, tried against the
-firewall its cluster's file names beside it (`configure::firewall`), each
-open, reachable, refused or not tried, at two levels. Every answer names
+takes no parameter: a row per crossing each node of the cluster makes,
+open, closed or not declared as the firewall its cluster's file names
+beside it says (`configure::firewall`), with what the nodes attempted
+across it as the publication handed in says (`observe::Crossing`) — how
+many attempts, how many refused, the last — and each attempt no crossing
+is at as a row of its own (`firewall/found.rs`). Each row comes to a state,
+in the order the rows are set out and tallied: refused, undeclared, unused,
+used, closed, not declared or not counted, at two levels. Every answer names
 its `columns` — a key, a heading and what it means — so a surface draws the
 rows of any Quest without a list of its own (`answer::columns`).
 
