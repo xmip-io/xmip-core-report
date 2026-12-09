@@ -15,6 +15,9 @@ configure = { workspace = true }
 # Report's reader named by its entrypoint, and each kind by its number in
 # xmip_operate.h section 25, both as the header declares them.
 abi = { workspace = true }
+# The kinds of action a finding names: observe::action's one closed model
+# (ADR-0052, amendment 2026-12-09), so no Report keeps a second copy.
+observe = { workspace = true }
 # The list and what a Quest found, answered as the header's JSON, in memory
 # only (ADR-0031 clause 2).
 serde_json = "1"

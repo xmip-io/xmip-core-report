@@ -354,12 +354,14 @@ fn behind(behind: &Behind) -> Value {
 }
 
 fn action(action: &Action) -> Value {
+    let kind = action.kind().word();
     match action {
         Action::Configure { setting, says } => {
-            json!({ "kind": "configure", "setting": setting, "says": says })
+            json!({ "kind": kind, "setting": setting, "says": says })
         }
-        Action::Outside { says } => json!({ "kind": "outside", "says": says }),
-        Action::NotYetAvailable { says } => json!({ "kind": "not-yet-available", "says": says }),
+        Action::Outside { says } | Action::NotYetAvailable { says } => {
+            json!({ "kind": kind, "says": says })
+        }
     }
 }
 
