@@ -2,8 +2,8 @@ use serde_json::json;
 use xcore::StreamId;
 
 use crate::finding::{Behind, Finding, State};
-use crate::fixture::Composed;
-use crate::quest::{Installation, Quest};
+use crate::fixture::{Composed, LOCATIONS};
+use crate::quest::{AtRest, Installation, Quest};
 use crate::regulation::{Regulation, RegulationQuest, Regulations, Requirement, answered, behind};
 
 /// A regulation a module adds: one requirement, not applicable anywhere.
@@ -44,7 +44,18 @@ fn a_module_adds_a_regulation_and_the_quest_takes_it_by_name() {
     let regulations = Regulations::standard()
         .with(Box::new(Added))
         .expect("added");
-    assert_eq!(regulations.names().collect::<Vec<_>>(), ["GDPR", "Added"]);
+    assert_eq!(
+        regulations.names().collect::<Vec<_>>(),
+        [
+            "GDPR",
+            "PDL",
+            "CLOUD Act",
+            "e-Evidence",
+            "Data Act",
+            "AI Act",
+            "Added"
+        ]
+    );
     let quest = RegulationQuest::of(&regulations, "Added").expect("held");
     assert_eq!(quest.name(), "Regulation");
     let probed = quest.probe(&Composed::of(""));
@@ -92,6 +103,62 @@ fn the_report_answers_its_tally_in_the_states_words_and_each_behind_its_kind() {
         behind(&Behind::Stream(StreamId::new(1))),
         json!({ "kind": "stream", "stream": StreamId::new(1).to_string() })
     );
+    assert_eq!(
+        behind(&Behind::Record("ADR-0045".to_string())),
+        json!({ "kind": "record", "record": "ADR-0045" })
+    );
+}
+
+#[test]
+fn nothing_any_standard_regulation_says_judges_it() {
+    let regulations = Regulations::standard();
+    let installations = [
+        Composed::of(LOCATIONS),
+        Composed::of("").kept("runtime", AtRest::Server("postgresql")),
+        Composed::of("[audit]\nstorage = \"sqlite\"\nconnection = \"a.sqlite\"\n")
+            .kept("runtime", AtRest::StorageNodes),
+    ];
+    for name in regulations.names() {
+        let regulation = regulations.named(name).expect("held");
+        let mut words = vec![regulation.title().to_string()];
+        for installation in &installations {
+            let probed = installation.probed_by(name);
+            for found in probed.rows().filter_map(|row| probed.requirement(row.name)) {
+                words.push(found.name.clone());
+                words.push(found.finding.says().to_string());
+                words.extend(
+                    found
+                        .finding
+                        .actions()
+                        .iter()
+                        .map(|action| format!("{action:?}")),
+                );
+            }
+        }
+        // Compliant, conformant and certified, in each of their forms; an
+        // operator certificate is a secret, not a verdict.
+        for said in words {
+            let lower = said.to_lowercase();
+            for verdict in ["complian", "conform", "certifie", "certification"] {
+                assert!(!lower.contains(verdict), "{name}: '{said}' judges");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_standard_regulation_names_each_requirement_once_and_cites_it() {
+    let regulations = Regulations::standard();
+    for name in regulations.names() {
+        let probed = Composed::of(LOCATIONS).probed_by(name);
+        let rows: Vec<_> = probed.rows().collect();
+        assert!(!rows.is_empty(), "{name}");
+        assert!(rows.iter().all(|row| !row.citation.is_empty()), "{name}");
+        let mut named: Vec<&str> = rows.iter().map(|row| row.name).collect();
+        named.sort_unstable();
+        named.dedup();
+        assert_eq!(named.len(), rows.len(), "{name}: a name is unique");
+    }
 }
 
 #[test]

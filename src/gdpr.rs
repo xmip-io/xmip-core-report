@@ -7,12 +7,12 @@
 //! available in Xmip. A finding presents evidence and gaps, never a verdict on the
 //! regulation: that is the customer's legal judgment.
 
-use configure::ConfiguredLocation;
-use xcore::settings::Applies;
-
+use crate::encryption_in_transit::EncryptionInTransit;
 use crate::finding::{Action, Behind, Finding};
-use crate::quest::{AtRest, Installation, Wire};
+use crate::kept::{Kept, NO_RETENTION_SAID, NO_RETENTION_WINDOW, audit_storage};
+use crate::quest::Installation;
 use crate::regulation::{Regulation, Requirement};
+use crate::unavailable::Unavailable;
 
 /// GDPR.
 pub struct Gdpr;
@@ -45,10 +45,12 @@ const REQUIREMENTS: &[&dyn Requirement] = &[
         action: "Declaring the flows that carry personal data is not yet available in Xmip.",
     },
     &EncryptionAtRest,
-    &EncryptionInTransit,
+    &EncryptionInTransit {
+        citation: "Article 32(1)(a)",
+    },
     &Unavailable {
         name: "Transfers outside the European Union",
-        citation: "Chapter V, Article 44",
+        citation: "Chapter V, Articles 44 and 48",
         says: "Xmip cannot yet say where personal data is sent outside the European Union.",
         action: "Probing transfers of personal data outside the European Union is not yet \
                  available in Xmip.",
@@ -69,42 +71,6 @@ impl Regulation for Gdpr {
     }
 }
 
-/// A requirement Xmip cannot support yet: always a gap, its action saying
-/// so.
-struct Unavailable {
-    name: &'static str,
-    citation: &'static str,
-    says: &'static str,
-    action: &'static str,
-}
-
-impl Requirement for Unavailable {
-    fn name(&self) -> &'static str {
-        self.name
-    }
-
-    fn citation(&self) -> &'static str {
-        self.citation
-    }
-
-    fn probe(&self, _: &dyn Installation) -> Finding {
-        Finding::gap(self.says, Vec::new(), vec![not_yet(self.action)])
-    }
-}
-
-fn not_yet(says: &str) -> Action {
-    Action::NotYetAvailable {
-        says: says.to_string(),
-    }
-}
-
-fn setting(key: String, value: &str) -> Behind {
-    Behind::Setting {
-        key,
-        value: value.to_string(),
-    }
-}
-
 /// How long data is kept: a node reads no retention window yet.
 struct StorageLimitation;
 
@@ -119,12 +85,9 @@ impl Requirement for StorageLimitation {
 
     fn probe(&self, _: &dyn Installation) -> Finding {
         Finding::gap(
-            "A node reads no retention window: retention and archiving are built and not in \
-             the node, so its configuration says nothing of how long what Xmip keeps is kept.",
+            NO_RETENTION_SAID,
             Vec::new(),
-            vec![not_yet(
-                "A retention window on a node is not yet available in Xmip.",
-            )],
+            vec![Action::not_yet(NO_RETENTION_WINDOW)],
         )
     }
 }
@@ -142,17 +105,11 @@ impl Requirement for Accountability {
     }
 
     fn probe(&self, installation: &dyn Installation) -> Finding {
-        let behind = installation
-            .configuration()
-            .audit
-            .iter()
-            .map(|audit| setting("audit.storage".to_string(), &audit.storage))
-            .collect();
         Finding::evidence(
             "Every Xmip program records what it does and every failure through xmip-core-audit, \
              each record carrying the digest of the one before it in its writer's chain, so a \
              record deleted, changed or reordered is found (ADR-0062, ADR-0070).",
-            behind,
+            audit_storage(installation),
         )
     }
 }
@@ -170,39 +127,23 @@ impl Requirement for EncryptionAtRest {
     }
 
     fn probe(&self, installation: &dyn Installation) -> Finding {
-        let configuration = installation.configuration();
-        let mut sealed = Vec::new();
-        let mut servers = Vec::new();
-        for (domain, _) in configuration.domains() {
-            match installation.at_rest(domain) {
-                AtRest::Sealed => sealed.push(domain),
-                AtRest::Server(word) => servers.push(setting(format!("{domain}.storage"), word)),
-                AtRest::StorageNodes => {}
-            }
-        }
-        if !servers.is_empty() {
+        let kept = Kept::of(installation);
+        if !kept.servers.is_empty() {
             return Finding::gap(
                 "A database is kept on a database server IT runs: its encryption at rest is \
                  IT's (ADR-0063), and Xmip holds no evidence of it.",
-                servers,
-                vec![Action::Outside {
-                    says: "IT encrypts the database server's data at rest, by the server's own \
-                           encryption or encrypted disks, and keeps the evidence."
-                        .to_string(),
-                }],
+                kept.servers,
+                vec![Action::outside(
+                    "IT encrypts the database server's data at rest, by the server's own \
+                     encryption or encrypted disks, and keeps the evidence.",
+                )],
             );
         }
-        if sealed.is_empty() {
-            let nodes: Vec<String> = configuration
-                .storage
-                .nodes
-                .iter()
-                .map(ToString::to_string)
-                .collect();
+        if kept.sealed.is_empty() {
             return Finding::not_applicable(
                 "This node keeps no records: the Storage nodes it lists keep them, each probed \
                  on its own.",
-                vec![setting("storage.nodes".to_string(), &nodes.join(", "))],
+                vec![kept.nodes],
             );
         }
         Finding::evidence(
@@ -210,92 +151,12 @@ impl Requirement for EncryptionAtRest {
                 "The {} databases are kept on this node's embedded Storage node, and every record \
                  is sealed with authenticated encryption before its engine sees it, under a \
                  data key the key store wraps (ADR-0063).",
-                sealed.join(", ")
+                kept.sealed.join(", ")
             ),
-            vec![setting(
-                "store.key_store".to_string(),
-                configuration.store.key_store(),
+            vec![Behind::setting(
+                "store.key_store",
+                installation.configuration().store.key_store(),
             )],
-        )
-    }
-}
-
-/// Encryption on each Location's wire.
-struct EncryptionInTransit;
-
-impl Requirement for EncryptionInTransit {
-    fn name(&self) -> &'static str {
-        "Encryption in transit"
-    }
-
-    fn citation(&self) -> &'static str {
-        "Article 32(1)(a)"
-    }
-
-    fn probe(&self, installation: &dyn Installation) -> Finding {
-        let configuration = installation.configuration();
-        let locations: Vec<(Applies, &ConfiguredLocation)> = configuration
-            .receive_locations
-            .iter()
-            .map(|location| (Applies::Receive, location))
-            .chain(
-                configuration
-                    .send_locations
-                    .iter()
-                    .map(|location| (Applies::Send, location)),
-            )
-            .collect();
-        if locations.is_empty() {
-            return Finding::not_applicable(
-                "The node has no Receive or Send Location.",
-                Vec::new(),
-            );
-        }
-        let mut encrypted = Vec::new();
-        let mut open = Vec::new();
-        let mut actions = Vec::new();
-        let mut undeclared = Vec::new();
-        for (side, location) in locations {
-            let behind = Behind::Location {
-                side,
-                name: location.name.clone(),
-            };
-            match installation.wire(location, side) {
-                Wire::Encrypted => encrypted.push(behind),
-                Wire::Plain => {
-                    actions.push(Action::Configure {
-                        setting: format!("{}_locations.{}", side.word(), location.name),
-                        says: format!(
-                            "Enter '{}' with the address or setting its technology encrypts \
-                             with.",
-                            location.name
-                        ),
-                    });
-                    open.push(behind);
-                }
-                Wire::Undeclared => {
-                    undeclared.push(location.name.as_str());
-                    open.push(behind);
-                }
-            }
-        }
-        if open.is_empty() {
-            return Finding::evidence(
-                "Every Location's technology declares its wire encrypted.",
-                encrypted,
-            );
-        }
-        if !undeclared.is_empty() {
-            actions.push(not_yet(&format!(
-                "Probing the wire of {}: its technology declares nothing of it, and that \
-                 declaration is not yet available in Xmip.",
-                undeclared.join(", ")
-            )));
-        }
-        Finding::gap(
-            "A Location's wire is not declared encrypted.",
-            open,
-            actions,
         )
     }
 }

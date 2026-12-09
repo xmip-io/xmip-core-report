@@ -15,9 +15,14 @@
 
 use serde_json::{Value, json};
 
+use crate::ai_act::AiAct;
 use crate::catalog::{Data, Probe, Report};
+use crate::cloud_act::CloudAct;
+use crate::data_act::DataAct;
+use crate::e_evidence::EEvidence;
 use crate::finding::{Action, Behind, Finding, State};
 use crate::gdpr::Gdpr;
+use crate::pdl::Pdl;
 use crate::quest::{Installation, Quest};
 
 /// The Regulation Quest's name, and the Regulation Report's.
@@ -63,11 +68,21 @@ pub struct Regulations {
 }
 
 impl Regulations {
-    /// Xmip's own regulations: GDPR.
+    /// Xmip's own regulations, in the order every surface lists them: GDPR
+    /// and PDL; the CLOUD Act, e-Evidence and the Data Act's Chapter VII,
+    /// which reach or shield what Xmip keeps and sends; and the AI Act
+    /// (ADR-0072, amendment 2026-12-08).
     #[must_use]
     pub fn standard() -> Self {
         Self {
-            held: vec![Box::new(Gdpr)],
+            held: vec![
+                Box::new(Gdpr),
+                Box::new(Pdl),
+                Box::new(CloudAct),
+                Box::new(EEvidence),
+                Box::new(DataAct),
+                Box::new(AiAct),
+            ],
         }
     }
 
@@ -350,6 +365,7 @@ fn behind(behind: &Behind) -> Value {
         }
         Behind::Stream(stream) => json!({ "kind": "stream", "stream": stream.to_string() }),
         Behind::Setting { key, value } => json!({ "kind": "setting", "key": key, "value": value }),
+        Behind::Record(record) => json!({ "kind": "record", "record": record }),
     }
 }
 

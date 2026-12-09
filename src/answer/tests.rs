@@ -66,7 +66,10 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
     assert_eq!(regulation["kind"], 1);
     assert_eq!(
         regulation["parameter"],
-        json!({ "name": "regulation", "choices": ["GDPR"] })
+        json!({
+            "name": "regulation",
+            "choices": ["GDPR", "PDL", "CLOUD Act", "e-Evidence", "Data Act", "AI Act"],
+        })
     );
     assert_eq!(regulation["row"], "requirement");
     assert_eq!(regulation["levels"].as_array().map(Vec::len), Some(3));
@@ -198,6 +201,23 @@ fn the_regulation_opens_at_its_tally_and_rows_and_one_requirement_in_full() {
     assert_eq!(rest["requirement"]["actions"][0]["kind"], "outside");
 }
 
+#[test]
+fn a_regulation_named_in_words_opens_and_a_record_is_behind_its_kind() {
+    let answer = open(
+        "Regulation",
+        Some("CLOUD Act"),
+        Some("Nothing sent unasked"),
+    )
+    .expect("one");
+    assert_eq!(answer["parameter"], "CLOUD Act");
+    assert_eq!(answer["requirement"]["state"], "evidence");
+    assert_eq!(
+        answer["requirement"]["behind"],
+        json!([{ "kind": "record", "record": "ADR-0045" }])
+    );
+    assert_eq!(answer["requirement"]["actions"], json!([]));
+}
+
 /// A Quest a module adds that takes no parameter.
 struct Plain;
 
@@ -283,7 +303,7 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "Regulation",
             None,
             None,
-            "takes its regulation, one of: GDPR",
+            "takes its regulation, one of: GDPR, PDL, CLOUD Act, e-Evidence, Data Act, AI Act",
         ),
         (
             "Regulation",
