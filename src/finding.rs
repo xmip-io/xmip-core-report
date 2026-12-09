@@ -34,7 +34,8 @@ impl State {
     }
 }
 
-/// What a finding rests on: a Location, a Stream, a setting or a record.
+/// What a finding rests on: a Location, a Stream, a setting, a record or a
+/// figure a running node published.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Behind {
     /// A Receive (`side` [`Applies::Receive`]) or Send Location, by name.
@@ -47,6 +48,13 @@ pub enum Behind {
     /// A record of Xmip's own that says what Xmip does whatever a node's
     /// configuration says, by its name: `ADR-0045`.
     Record(String),
+    /// A figure a running node published, by the scope it is of, the word
+    /// of what it counts (`observe::Counted::word`) and its value then.
+    Figure {
+        scope: String,
+        counted: String,
+        value: u64,
+    },
 }
 
 impl Behind {
@@ -56,6 +64,16 @@ impl Behind {
         Self::Setting {
             key: key.into(),
             value: value.into(),
+        }
+    }
+
+    /// The figure of what `counted` counts at `scope`, `value` then.
+    #[must_use]
+    pub fn figure(scope: impl Into<String>, counted: impl Into<String>, value: u64) -> Self {
+        Self::Figure {
+            scope: scope.into(),
+            counted: counted.into(),
+            value,
         }
     }
 

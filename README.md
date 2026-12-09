@@ -48,9 +48,13 @@ let one = probed.requirement("Encryption at rest");       // one requirement
 ## Every Report in one list
 
 `Reports` (`catalog.rs`) is the list (ADR-0072, amendment 2026-11-10),
-Xmip's own in `Reports::standard()` and a module's added with
-`Reports::with`; a `Report` has a name, what it covers, and its `Data`. Its
-kind follows from that data and nothing else:
+composed above the Reports by whatever lists them — Xmip's own by
+xmip-core-operate (`src/reports.rs`), which carries it into the runtime's
+list — and a module's added with `Reports::with`; a `Report` has a name,
+what it covers, and its `Data`, and `Listed` declares one by those three
+alone. `Reports::default()` holds none. Each Report built is a module of
+its own beneath this one (ADR-0072, amendment 2026-12-09), and this module
+depends on none of them. Its kind follows from that data and nothing else:
 
 - `Data::Existing` presents data that already exists — `Kind::ExistingData`,
   shown *Report* — named by the `xmip_operate.h` entrypoint of the reader
@@ -58,10 +62,21 @@ kind follows from that data and nothing else:
 - `Data::Read` presents data that already exists and no view presents —
   `Kind::ExistingData` too — through a `Probe` that reads it, which section
   25 opens itself (ADR-0072, amendment 2026-12-09): the Parties Report
-  (`parties.rs`), each Party a node recognizes, how it reaches it and its
-  identities; and the Expiring certificates and secrets Report
-  (`expiring.rs`), each certificate the node presents with its standing,
-  read through `Installation::certificates`, and each secret it names.
+  ([xmip-core-report-parties](parties/README.md)), each Party a node
+  recognizes, how it reaches it and its identities; the Expiring
+  certificates and secrets Report
+  ([xmip-core-report-expiring](expiring/README.md)), each certificate the
+  node presents with its standing, handed in through
+  `Installation::certificates` as a `HeldCertificate`, and each secret it
+  names; and, of what the running node publishes now
+  (`Installation::publication`, read into rows once by `published.rs`),
+  the Throughput and latency Report
+  ([xmip-core-report-throughput](throughput/README.md)), what moved
+  through each Receive Location, Subscription and Send Port and the median
+  from a document's drop to its arrival, and the Capacity Report
+  ([xmip-core-report-capacity](capacity/README.md)), what Xmip Storage
+  keeps and how fast it grows, the room left and what waits in each
+  queue. A figure a row rests on is a `Behind::Figure`.
 - `Data::Quest` presents what a Quest probes first — `Kind::Quest`, shown
   *Probing report* — through a `Probe`, a Quest as a list holds it: its
   parameter and choices, what a row of its second level is called, its
@@ -100,4 +115,11 @@ from the runtime itself as `xmip report`; every .NET surface reads it
 through `ReportCatalog` in `Xmip.Surface` (`xmip-core-operate`): PowerShell
 as `Get-XmipReport`, and the GUI, the web's and the desktop's alike, as the
 Reports view (`/reports`), each kind shown by a plain icon beside its name.
-Nothing composes an installation from a running node yet.
+The Throughput and latency and the Capacity Reports read what the node
+running on this computer publishes, asked at its local endpoint.
+
+## Tests
+
+Each test of this module and of each Report's module beneath it composes
+its installation with `fixture::Composed`, and this module's tests a list
+with `fixture::reports()`, both placed once here.

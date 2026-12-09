@@ -1,8 +1,8 @@
 use serde_json::{Value, json};
 
 use crate::answer::{NOT_PROBED, NOT_YET, UNREAD, listed, milliseconds, opened, probe_of};
-use crate::catalog::{Data, LastProbes, Probe, Report, Reports};
-use crate::fixture::{Composed, LOCATIONS};
+use crate::catalog::{Data, LastProbes, Probe, Report};
+use crate::fixture::{Composed, LOCATIONS, reports};
 use crate::quest::{AtRest, Installation, Wire};
 
 /// The last probe of every Report, the one `took` says or none.
@@ -29,7 +29,7 @@ impl LastProbes for Unread {
 }
 
 fn list(kept: &dyn LastProbes) -> Value {
-    serde_json::from_str(&listed(&Reports::standard(), kept, None).expect("listed")).expect("JSON")
+    serde_json::from_str(&listed(&reports(), kept, None).expect("listed")).expect("JSON")
 }
 
 fn named<'v>(list: &'v Value, name: &str) -> &'v Value {
@@ -58,16 +58,6 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
     assert_eq!(audit["available"], true);
     assert_eq!(audit["read_by"], "xmip_audit_read_v1");
     assert!(audit.get("expect").is_none() && audit.get("levels").is_none());
-    // Read by section 25 itself (amendment 2026-12-09): quick, so no time
-    // to expect, and opened by the runtime, so its levels named.
-    let parties = named(&list, "Parties");
-    assert_eq!(
-        (&parties["kind"], &parties["available"]),
-        (&json!(0), &json!(true))
-    );
-    assert_eq!(parties["row"], "party");
-    assert_eq!(parties["levels"].as_array().map(Vec::len), Some(3));
-    assert!(parties.get("expect").is_none() && parties.get("read_by").is_none());
     let regulation = named(&list, "Regulation");
     assert_eq!(regulation["kind"], 1);
     assert_eq!(
@@ -116,7 +106,7 @@ fn last_probes_that_cannot_be_read_leave_every_report_listed_and_say_why() {
     let list = list(&Unread);
     assert_eq!(
         list["reports"].as_array().map(Vec::len),
-        Some(Reports::standard().iter().count())
+        Some(reports().iter().count())
     );
     assert_eq!(list["unread"], "FAILED: the audit could not be read.");
     assert_eq!(named(&list, "Regulation")["expect"], UNREAD);
@@ -125,7 +115,7 @@ fn last_probes_that_cannot_be_read_leave_every_report_listed_and_say_why() {
 
 #[test]
 fn one_report_is_listed_by_its_name_or_refused_naming_those_there_are() {
-    let reports = Reports::standard();
+    let reports = reports();
     let one: Value =
         serde_json::from_str(&listed(&reports, &Kept(None), Some("Audit")).expect("listed"))
             .expect("JSON");
@@ -150,7 +140,7 @@ fn installation() -> Composed {
 }
 
 fn open(report: &str, parameter: Option<&str>, row: Option<&str>) -> Result<Value, String> {
-    let reports = Reports::standard();
+    let reports = reports();
     opened(&reports, report, parameter, row, &installation()).map(|(text, took)| {
         let answer: Value = serde_json::from_str(&text).expect("JSON");
         assert_eq!(answer["took_ms"], milliseconds(took));
@@ -279,9 +269,7 @@ impl Probe for Plain {
 
 #[test]
 fn a_quest_a_module_adds_is_opened_through_the_same_answer() {
-    let reports = Reports::standard()
-        .with(Box::new(Plain(false)))
-        .expect("added");
+    let reports = reports().with(Box::new(Plain(false))).expect("added");
     let (text, _) = opened(&reports, "Plain", None, None, &installation()).expect("opened");
     let answer: Value = serde_json::from_str(&text).expect("JSON");
     assert_eq!(
@@ -301,9 +289,7 @@ fn a_quest_a_module_adds_is_opened_through_the_same_answer() {
 
 #[test]
 fn a_report_section_25_reads_is_quick_listed_with_its_levels_and_opened_as_read() {
-    let reports = Reports::standard()
-        .with(Box::new(Plain(true)))
-        .expect("added");
+    let reports = reports().with(Box::new(Plain(true))).expect("added");
     let list: Value =
         serde_json::from_str(&listed(&reports, &Kept(Some(9)), Some("Kept")).expect("listed"))
             .expect("JSON");
@@ -368,7 +354,7 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "{refused}"
         );
         if row.is_none() {
-            let asked = probe_of(&Reports::standard(), report, parameter).err();
+            let asked = probe_of(&reports(), report, parameter).err();
             assert_eq!(asked, Some(refused), "refused before any installation");
         }
     }

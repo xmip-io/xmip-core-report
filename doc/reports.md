@@ -20,8 +20,11 @@ icon and a Probing report icon, not the text*; ADR-0072, amendments
   been probed yet.
 
 Which a Report is follows from what it holds, never from its name. An
-entry not built yet is listed and says *not yet available*. The list is
-`Reports` in `src/catalog.rs`; a module adds a Report or a Quest to it.
+entry not built yet is listed and says *not yet available*. The list's
+seam is `Reports` in `src/catalog.rs`; Xmip's own list is composed above
+the Reports, by xmip-core-operate (`src/reports.rs`), which carries it into
+the runtime's list; each Report built is a module of its own, and a module
+adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 
 ## The list
 
@@ -29,10 +32,10 @@ entry not built yet is listed and says *not yet available*. The list is
 | --- | --- | --- | --- |
 | Audit | Report | What every Xmip program recorded, with each record's severity (information, warning or error), action and phase, over a time range. | Yes, presented by the audit's reader (`xmip_audit_read_v1`) |
 | Dead Message Queue (DMQ) | Report | The Messages no Subscription matched, kept in each node's Dead Message Queue. | Yes (`xmip_dead_messages_v1`) |
-| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Not yet: the nodes measure it; no reader presents it as a Report |
-| Capacity | Report | Each Storage node's size, each queue's depth, and how fast each grows. | Not yet |
-| Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself, below |
-| Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself, below |
+| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Yes, read by section 25 itself from the running node: [xmip-core-report-throughput](../throughput/README.md) |
+| Capacity | Report | Each Storage node's size and how fast it grows, the room left beside it, and each queue's depth. | Yes, read by section 25 itself from the running node: [xmip-core-report-capacity](../capacity/README.md) |
+| Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself: [xmip-core-report-expiring](../expiring/README.md) |
+| Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Not yet |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
@@ -89,57 +92,19 @@ for it. It presents what the rules found and never says an installation
 complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10). Its Quest is
 not built yet.
 
-## The Parties Report
+## The Reports each module of its own reads
 
-A Report of data that already exists, which the runtime reads itself:
-nothing else presents it, so section 25 opens it as it opens a Quest's,
-on a node's configuration or a cluster's `cluster.xmip` sliced for one
-node, and changes nothing (ADR-0072, amendment 2026-12-09; `parties.rs`).
-It reads at three levels:
+Each Report section 25 reads itself is a module of its own beneath this
+one, and its README says what it reads, how it reads it and how it is
+opened (ADR-0072, amendment 2026-12-09):
 
-1. **The node**, with a tally of its Parties by how it reaches each:
-   *received from and sent to*, *received from*, *sent to*, *not used
-   here*.
-2. **Its Parties**, one row each, in the order `[[parties]]` gives them:
-   the Party, how the node reaches it and its identities — each mechanism,
-   what it is for and its value, and the secret Xmip presents by its name,
-   never its value.
-3. **One Party**, with its identifier, each Receive Location that takes it
-   (`accept.party`), each Send Location that presents its `send`
-   identities — named on the Location, its Send Port or its Send Port
-   Group, as `configure::presenting::presents` reads it, the one reading a
-   node starts by — and each identity behind it.
-
-The Locations are the node's own and those the Applications it binds put
-on it; where what it binds does not read, the Report is refused in the
-words a node starting by it is refused in. `xmip report Parties
---configuration <path> [--node <node>] [--row <party>]`, `Get-XmipReport
--Name Parties -Configuration <path> [-Node <node>] [-Row <party>]` and
-`/reports?report=Parties` open it.
-
-## The Expiring certificates and secrets Report
-
-A Report of data that already exists, which the runtime reads itself
-(ADR-0072, amendment 2026-12-09; ADR-0034; `expiring.rs`). A row per
-certificate the node presents — `[operate]`'s, `[provision.receive]`'s and
-`[storage]`'s, the ones its health says the standing of at
-`<node>/certificate/<use>` — read by the runtime where its configuration
-names it, relative to the node's folder: a node's own file's, or, for a
-cluster's file, the node's folder beside it where there is one. Its state
-is the capability's word, `provision::renewal::Standing`: *expired*,
-*renewal due* from two thirds of its life, or *current*; one that does not
-read is *unread*, with why and the setting that names it. Then a row per
-secret the configuration names — a Location's `secret`, a Party's `send`
-identity's, `[storage.database]`'s `password` — by its name and never its
-value, *no end recorded*: Xmip records no end for a secret, and its action
-says to record it with whoever issued it and set it again with `xmip
-secret <name> --set`. The tally is in that order, what needs doing first.
-A certificate due or expired carries the action that renews it: `xmip
-certificate`, a request made for the node, signed by the cluster's
-authority and imported where the configuration names it. `xmip report
-'Expiring certificates and secrets' --configuration <path> [--node <node>]`
-and `Get-XmipReport -Name 'Expiring certificates and secrets'
--Configuration <path>` open it, and so does the Reports view.
+- Throughput and latency:
+  [xmip-core-report-throughput](../throughput/README.md), with the time
+  from a document's drop to its arrival as the sending node measures it.
+- Capacity: [xmip-core-report-capacity](../capacity/README.md).
+- Parties: [xmip-core-report-parties](../parties/README.md).
+- Expiring certificates and secrets:
+  [xmip-core-report-expiring](../expiring/README.md).
 
 ## The Regulation Report
 

@@ -129,6 +129,11 @@ fn behind(behind: &Behind) -> Value {
         Behind::Stream(stream) => json!({ "kind": "stream", "stream": stream.to_string() }),
         Behind::Setting { key, value } => json!({ "kind": "setting", "key": key, "value": value }),
         Behind::Record(record) => json!({ "kind": "record", "record": record }),
+        Behind::Figure {
+            scope,
+            counted,
+            value,
+        } => json!({ "kind": "figure", "scope": scope, "counted": counted, "value": value }),
     }
 }
 
