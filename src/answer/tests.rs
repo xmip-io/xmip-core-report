@@ -58,10 +58,16 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
     assert_eq!(audit["available"], true);
     assert_eq!(audit["read_by"], "xmip_audit_read_v1");
     assert!(audit.get("expect").is_none() && audit.get("levels").is_none());
+    // Read by section 25 itself (amendment 2026-12-09): quick, so no time
+    // to expect, and opened by the runtime, so its levels named.
     let parties = named(&list, "Parties");
-    assert_eq!(parties["available"], false);
-    assert_eq!(parties["expect"], NOT_YET);
-    assert!(parties.get("read_by").is_none());
+    assert_eq!(
+        (&parties["kind"], &parties["available"]),
+        (&json!(0), &json!(true))
+    );
+    assert_eq!(parties["row"], "party");
+    assert_eq!(parties["levels"].as_array().map(Vec::len), Some(3));
+    assert!(parties.get("expect").is_none() && parties.get("read_by").is_none());
     let regulation = named(&list, "Regulation");
     assert_eq!(regulation["kind"], 1);
     assert_eq!(

@@ -133,8 +133,6 @@ fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() 
         [
             "Throughput and latency",
             "Capacity",
-            "Expiring certificates and secrets",
-            "Parties",
             "Firewall",
             "Security",
             "Resilience",

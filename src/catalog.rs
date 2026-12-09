@@ -16,6 +16,8 @@
 use abi::operate::{audit, dead_message, report};
 use serde_json::Value;
 
+use crate::expiring::{self, ExpiringReport};
+use crate::parties::{self, PartiesReport};
 use crate::quest::Installation;
 use crate::regulation::RegulationReport;
 
@@ -239,16 +241,17 @@ const QUICK: [Own; 6] = [
         covers: "Each Storage node's size, each queue's depth, and how fast each grows.",
         data: Data::Existing(None),
     },
+    // Read by section 25 itself: no view presents them (amendment
+    // 2026-12-09).
     Own {
-        name: "Expiring certificates and secrets",
-        covers: "The certificates and secrets each node holds, and when each expires.",
-        data: Data::Existing(None),
+        name: expiring::NAME,
+        covers: expiring::COVERS,
+        data: Data::Read(&ExpiringReport),
     },
     Own {
-        name: "Parties",
-        covers: "The Parties each node recognizes, with the identities each is recognized by \
-                 and presented with.",
-        data: Data::Existing(None),
+        name: parties::NAME,
+        covers: parties::COVERS,
+        data: Data::Read(&PartiesReport),
     },
 ];
 

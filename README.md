@@ -57,7 +57,11 @@ kind follows from that data and nothing else:
   that presents it.
 - `Data::Read` presents data that already exists and no view presents —
   `Kind::ExistingData` too — through a `Probe` that reads it, which section
-  25 opens itself (ADR-0072, amendment 2026-12-09).
+  25 opens itself (ADR-0072, amendment 2026-12-09): the Parties Report
+  (`parties.rs`), each Party a node recognizes, how it reaches it and its
+  identities; and the Expiring certificates and secrets Report
+  (`expiring.rs`), each certificate the node presents with its standing,
+  read through `Installation::certificates`, and each secret it names.
 - `Data::Quest` presents what a Quest probes first — `Kind::Quest`, shown
   *Probing report* — through a `Probe`, a Quest as a list holds it: its
   parameter and choices, what a row of its second level is called, its

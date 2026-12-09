@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml};
 use xcore::settings::Applies;
 
+use crate::expiring::HeldCertificate;
 use crate::quest::{AtRest, Installation, Quest, Wire};
 use crate::regulation::{Probed, RegulationQuest, Regulations};
 
@@ -17,12 +18,13 @@ pub const HEAD: &str = "[service]\nname = \"n\"\ncluster_name = \"c\"\nnode_name
 pub const LOCATIONS: &str = "[[receive_locations]]\nname = \"in\"\naddress = \"https://h/in\"\n\
                              [[send_locations]]\nname = \"out\"\naddress = \"sftp://h/out\"\n";
 
-/// The installation: every wire undeclared and every domain sealed unless
-/// said otherwise.
+/// The installation: every wire undeclared, every domain sealed and no
+/// certificate read unless said otherwise.
 pub struct Composed {
     configuration: XmipConfigurationDocument,
     wires: BTreeMap<&'static str, Wire>,
     at_rest: BTreeMap<&'static str, AtRest>,
+    certificates: Vec<HeldCertificate>,
 }
 
 impl Composed {
@@ -32,7 +34,14 @@ impl Composed {
             configuration: parse_toml(&format!("{HEAD}{tables}")).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
+            certificates: Vec::new(),
         }
+    }
+
+    /// The certificate `held` read, after those read before it.
+    pub fn holding(mut self, held: HeldCertificate) -> Self {
+        self.certificates.push(held);
+        self
     }
 
     /// The Location `name`'s wire declared `wire`.
@@ -75,5 +84,9 @@ impl Installation for Composed {
 
     fn at_rest(&self, domain: &str) -> AtRest {
         self.at_rest.get(domain).copied().unwrap_or(AtRest::Sealed)
+    }
+
+    fn certificates(&self) -> Vec<HeldCertificate> {
+        self.certificates.clone()
     }
 }

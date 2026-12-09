@@ -13,7 +13,9 @@
 //! data that already exists or what a Quest probes first, and [`answer`]
 //! answers the list and one Report opened as `xmip_operate.h` section 25
 //! says (ADR-0072, amendment 2026-11-10), every opened Report's levels in
-//! one shape, [`sheet`] (amendment 2026-12-09).
+//! one shape, [`sheet`] (amendment 2026-12-09); the Reports of data that
+//! already exists which section 25 reads itself are [`parties`] and
+//! [`expiring`].
 
 pub mod ai_act;
 pub mod answer;
@@ -22,6 +24,7 @@ pub mod cloud_act;
 pub mod data_act;
 pub mod e_evidence;
 pub mod encryption_in_transit;
+pub mod expiring;
 pub mod exposure;
 pub mod finding;
 #[cfg(test)]
@@ -29,13 +32,16 @@ mod fixture;
 pub mod gdpr;
 pub mod kept;
 pub mod outside;
+pub mod parties;
 pub mod pdl;
 pub mod quest;
 pub mod regulation;
 pub mod sheet;
 
 pub use catalog::{Data, Kind, LastProbes, Probe, Report, Reports};
+pub use expiring::{ExpiringReport, HeldCertificate, ReadCertificate};
 pub use finding::{Action, Behind, Finding, State};
+pub use parties::PartiesReport;
 pub use quest::{AtRest, Installation, Quest, Wire};
 pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,
