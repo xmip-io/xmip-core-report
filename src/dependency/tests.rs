@@ -16,8 +16,17 @@ fn every_application_of_the_reference_environment_is_connected() {
     for (found, application) in rows.iter().zip(&designed) {
         let name = &found.name;
         assert_eq!(name, &application.name);
-        assert_eq!(found.state, State::Evidence.words(), "{name}: {}", found.says);
-        assert!(found.detail.contains("Receive Location"), "{}", found.detail);
+        assert_eq!(
+            found.state,
+            State::Evidence.words(),
+            "{name}: {}",
+            found.says
+        );
+        assert!(
+            found.detail.contains("Receive Location"),
+            "{}",
+            found.detail
+        );
         let first = &application.receive_locations[0].name;
         assert!(
             found

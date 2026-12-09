@@ -33,14 +33,21 @@ fn the_reference_environment_shows_each_part_and_its_single_points() {
     }
     let storage = row(&rows, "Xmip Storage");
     assert_eq!(storage.state, State::Gap.words());
-    assert!(matches!(storage.actions.as_slice(), [Action::Outside { .. }]));
+    assert!(matches!(
+        storage.actions.as_slice(),
+        [Action::Outside { .. }]
+    ));
     let (primary, _) = given
         .storage
         .nodes
         .iter()
         .find(|(_, place)| *place == 0)
         .expect("the first listed is a node of the file");
-    assert!(storage.says.starts_with(primary.as_str()), "{}", storage.says);
+    assert!(
+        storage.says.starts_with(primary.as_str()),
+        "{}",
+        storage.says
+    );
     let lag = row(&rows, "Standby lag");
     assert_eq!(lag.state, State::Evidence.words());
     assert!(
@@ -112,7 +119,10 @@ fn a_part_only_one_of_which_stands_is_a_gap() {
         storage.actions.as_slice(),
         [Action::Configure { setting, .. }] if setting == "storage.nodes"
     ));
-    assert_eq!(row(&rows, "Standby lag").state, State::NotApplicable.words());
+    assert_eq!(
+        row(&rows, "Standby lag").state,
+        State::NotApplicable.words()
+    );
 }
 
 /// Opened, it answers as every opened Report does: the cluster named in
