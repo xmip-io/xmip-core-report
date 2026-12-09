@@ -77,8 +77,10 @@ citation, the example a module's Report follows.
 A Report reading a cluster's `cluster.xmip` whole is a `Whole`
 (`whole.rs`), taking no parameter, its rows findings in `State::WORDS`,
 refusing a node's own configuration (ADR-0072, amendment 2026-12-09). Three
-are Xmip's own, each a module of its own nested here, which the runtime
-holds after `Reports::standard()`: **Security**
+are Xmip's own, each a module of its own nested here, which
+xmip-core-operate, the library every surface loads, carries into the
+runtime's list after `Reports::standard()`, since a platform service
+depends on no technology: **Security**
 (`xmip-core-report-security`, `security/`), a row per node with its
 identity contexts and ADR-0022's clauses 3 and 4 evaluated on them;
 **Resilience** (`xmip-core-report-resilience`, `resilience/`), a row per

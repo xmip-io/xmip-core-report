@@ -134,10 +134,11 @@ one of its nodes: `xmip report Resilience --configuration cluster.xmip
 naming the cluster's file. Each is a module of its own, nested in this
 one — `xmip-core-report-security`, `xmip-core-report-resilience` and
 `xmip-core-report-application-dependency` — answering through the shared
-opening here, and the runtime holds them after the Firewall Report in the
-one list (the owner, 2026-12-09: *Prefer repos, modules instead of baking
-things into an existing module or repo where functionality, enums or
-objects does not belong*).
+opening here (the owner, 2026-12-09: *Prefer repos, modules instead of
+baking things into an existing module or repo where functionality, enums
+or objects does not belong*). A platform service depends on no
+technology, so xmip-core-operate, the library every surface loads,
+carries them into the runtime's list after the Firewall Report.
 
 ## The Regulation Report
 

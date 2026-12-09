@@ -254,8 +254,9 @@ const QUICK: [Own; 6] = [
 
 /// Xmip's own Report a Quest probes for after the Regulation Report: none
 /// built yet. The Security, Resilience and Dependency Reports, each reading
-/// a cluster's file whole, are modules of their own, which the runtime
-/// holds after it (ADR-0072, amendment 2026-12-09).
+/// a cluster's file whole, are modules of their own, which
+/// xmip-core-operate carries into the runtime's list after it (ADR-0072,
+/// amendment 2026-12-09).
 const QUESTS: [Own; 1] = [Own {
     name: "Firewall",
     covers: "Every TCP and UDP port, every path a file-based Location touches and every \
