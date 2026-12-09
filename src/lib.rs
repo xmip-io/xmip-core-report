@@ -13,28 +13,30 @@
 //! data that already exists or what a Quest probes first, and [`answer`]
 //! answers the list and one Report opened as `xmip_operate.h` section 25
 //! says (ADR-0072, amendment 2026-11-10), every opened Report's levels in
-//! one shape, [`sheet`] (amendment 2026-12-09).
+//! one shape, [`sheet`] (amendment 2026-12-09). A Report reading a
+//! cluster's file whole is a [`whole::Whole`]; the Security, Resilience and
+//! Dependency Reports are each a module of its own,
+//! `xmip-core-report-<leaf>`, which the runtime lists among Xmip's own.
 
 pub mod ai_act;
 pub mod answer;
 pub mod catalog;
 pub mod cloud_act;
 pub mod data_act;
-pub mod dependency;
 pub mod e_evidence;
 pub mod encryption_in_transit;
 pub mod exposure;
 pub mod finding;
-#[cfg(test)]
-mod fixture;
+// An installation as a test composes it: this crate's tests and, under
+// `test-support`, a Report module's.
+#[cfg(any(test, feature = "test-support"))]
+pub mod fixture;
 pub mod gdpr;
 pub mod kept;
 pub mod outside;
 pub mod pdl;
 pub mod quest;
 pub mod regulation;
-pub mod resilience;
-pub mod security;
 pub mod sentence;
 pub mod sheet;
 pub mod whole;

@@ -19,9 +19,15 @@ abi = { workspace = true }
 # only (ADR-0031 clause 2).
 serde_json = "1"
 
+[features]
+# An installation as a test composes it (`fixture`), for a Report module's
+# tests, linking the mechanisms a test stands in with
+# (`xcore::mechanism::stand_in`); never part of a production build.
+test-support = ["xcore/test-support"]
+
 [dev-dependencies]
-# The test cluster the Resilience, Security and Dependency Quests are tested
-# on, the Reference Environment (`configure::fixture`), and the mechanisms a
+# The test cluster a Report reading a cluster's file whole is tested on,
+# the Reference Environment (`configure::fixture`), and the mechanisms a
 # test stands in with (`xcore::mechanism::stand_in`).
 configure = { workspace = true, features = ["test-support"] }
 xcore = { workspace = true, features = ["test-support"] }

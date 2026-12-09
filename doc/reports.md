@@ -131,7 +131,14 @@ one of its nodes: `xmip report Resilience --configuration cluster.xmip
 --node <node> [--row <part>]`, `Get-XmipReport -Name Security
 -Configuration <path> -Node <node>`, and the GUI's Reports view at
 `/reports?report=Dependency`. A node's own configuration they refuse,
-naming the cluster's file.
+naming the cluster's file. Each is a module of its own, nested in this
+one — `xmip-core-report-security`, `xmip-core-report-resilience` and
+`xmip-core-report-application-dependency` — answering through the shared
+opening here, and the runtime holds them after the Firewall Report in the
+one list (the
+owner, 2026-12-09: *Prefer repos, modules instead of baking things into an
+existing module or repo where functionality, enums or objects does not
+belong*).
 
 ## The Regulation Report
 

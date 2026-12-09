@@ -1,0 +1,9 @@
+[submodule "xmip-core-report-application-dependency"]
+	path = application-dependency
+	url = https://github.com/xmip-io/xmip-core-report-application-dependency.git
+[submodule "xmip-core-report-resilience"]
+	path = resilience
+	url = https://github.com/xmip-io/xmip-core-report-resilience.git
+[submodule "xmip-core-report-security"]
+	path = security
+	url = https://github.com/xmip-io/xmip-core-report-security.git

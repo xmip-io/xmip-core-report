@@ -27,6 +27,8 @@ fn names(reports: &Reports) -> Vec<&str> {
     reports.iter().map(Report::name).collect()
 }
 
+/// The Security, Resilience and Dependency Reports are modules of their
+/// own, held after these by the runtime (ADR-0072, amendment 2026-12-09).
 #[test]
 fn the_standard_list_holds_every_report_quick_first() {
     let reports = Reports::standard();
@@ -41,14 +43,11 @@ fn the_standard_list_holds_every_report_quick_first() {
             "Parties",
             "Regulation",
             "Firewall",
-            "Security",
-            "Resilience",
-            "Dependency",
         ]
     );
     let kinds: Vec<Kind> = reports.iter().map(|held| held.data().kind()).collect();
     assert_eq!(kinds[..6], [Kind::ExistingData; 6]);
-    assert_eq!(kinds[6..], [Kind::Quest; 5]);
+    assert_eq!(kinds[6..], [Kind::Quest; 2]);
 }
 
 #[test]
@@ -121,7 +120,7 @@ fn a_module_adds_a_report_after_xmips_and_a_second_of_one_name_is_refused() {
 }
 
 #[test]
-fn a_report_no_reader_or_quest_presents_is_the_one_unavailable() {
+fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() {
     let reports = Reports::standard();
     let unavailable: Vec<&str> = reports
         .iter()
@@ -138,13 +137,6 @@ fn a_report_no_reader_or_quest_presents_is_the_one_unavailable() {
             "Firewall",
         ]
     );
-    for name in ["Security", "Resilience", "Dependency"] {
-        let held = reports.named(name).expect("listed");
-        assert!(
-            matches!(held.data(), Data::Quest(Some(probe)) if probe.parameter().is_none()),
-            "{name} is probed, with no parameter"
-        );
-    }
     for (name, reader) in [
         ("Audit", audit::AUDIT_READ_ENTRYPOINT),
         (

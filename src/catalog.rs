@@ -18,8 +18,6 @@ use serde_json::Value;
 
 use crate::quest::Installation;
 use crate::regulation::RegulationReport;
-use crate::whole::Whole;
-use crate::{dependency, resilience, security};
 
 /// What a Report presents: Xmip's own fixed answer, so a closed set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -254,23 +252,16 @@ const QUICK: [Own; 6] = [
     },
 ];
 
-/// Xmip's own Report a Quest probes for after the Regulation Report and
-/// before the Reports reading a cluster's file whole ([`WHOLE`]): none
-/// built yet.
+/// Xmip's own Report a Quest probes for after the Regulation Report: none
+/// built yet. The Security, Resilience and Dependency Reports, each reading
+/// a cluster's file whole, are modules of their own, which the runtime
+/// holds after it (ADR-0072, amendment 2026-12-09).
 const QUESTS: [Own; 1] = [Own {
     name: "Firewall",
     covers: "Every TCP and UDP port, every path a file-based Location touches and every \
              protocol a node opens or reaches, inbound and outbound.",
     data: Data::Quest(None),
 }];
-
-/// Xmip's own Reports reading a cluster's file whole, in the order the
-/// list shows them (ADR-0072, amendment 2026-12-09): Security, each
-/// identity context and the isolation rules evaluated on it (ADR-0022);
-/// Resilience, what Redundancy and Fail Over were named for; and
-/// Dependency, every gap per integration (amendment 2026-11-11), what
-/// Sanity was named for.
-const WHOLE: [Whole; 3] = [security::REPORT, resilience::REPORT, dependency::REPORT];
 
 /// Every Report: Xmip's own and every one a module adds.
 #[derive(Default)]
@@ -287,7 +278,6 @@ impl Reports {
         let mut held: Vec<Box<dyn Report>> = QUICK.iter().map(own).collect();
         held.push(Box::new(RegulationReport::default()));
         held.extend(QUESTS.iter().map(own));
-        held.extend(WHOLE.map(|whole| Box::new(whole) as Box<dyn Report>));
         Self { held }
     }
 

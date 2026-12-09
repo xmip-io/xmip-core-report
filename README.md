@@ -74,19 +74,25 @@ Quest is listed as the Regulation Report, `RegulationReport`, its
 parameter the regulation, its row a requirement and its detail the
 citation, the example a module's Report follows.
 
-Three Reports read a cluster's `cluster.xmip` whole, each a `Whole`
-(`whole.rs`) taking no parameter, its rows findings in `State::WORDS`, and
-refusing a node's own configuration (ADR-0072, amendment 2026-12-09):
-**Security** (`security.rs`), a row per node with its identity contexts and
-ADR-0022's clauses 3 and 4 evaluated on them; **Resilience**
-(`resilience.rs`), a row per role, Xmip Storage, its standbys' lag and each
-piece of work, a gap where one node stands; and **Dependency**
-(`dependency.rs`), a row per Xmip Application with what it connects and
-every gap in it. Each presents only: what it presents is read where its
-concern lives — `configure::residence` and `xcore::Residency`,
+A Report reading a cluster's `cluster.xmip` whole is a `Whole`
+(`whole.rs`), taking no parameter, its rows findings in `State::WORDS`,
+refusing a node's own configuration (ADR-0072, amendment 2026-12-09). Three
+are Xmip's own, each a module of its own nested here, which the runtime
+holds after `Reports::standard()`: **Security**
+(`xmip-core-report-security`, `security/`), a row per node with its
+identity contexts and ADR-0022's clauses 3 and 4 evaluated on them;
+**Resilience** (`xmip-core-report-resilience`, `resilience/`), a row per
+part — each role, Xmip Storage, its standbys' lag and each piece of work —
+a gap where one node stands; and **Dependency**
+(`xmip-core-report-application-dependency`, `application-dependency/`), a
+row per Xmip Application with what it connects and every gap in it, its
+module named for its rows since the manifest's `dependency` is a module's
+own key. Each presents only: what it presents is read where its concern
+lives — `configure::residence` and `xcore::Residency`,
 `configure::redundancy`, `configure::dependency` — and the mechanisms a
 context is read by are the ones the program composing the installation
-links (`Installation::mechanisms`).
+links (`Installation::mechanisms`). Under `test-support`, `fixture` is the
+installation a test composes, for a Report module's tests.
 
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and
