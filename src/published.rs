@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 
 use node::Stage;
+use node::artifact;
 use observe::{Counted, Health, Publication};
 
 use crate::finding::Behind;
@@ -31,9 +32,9 @@ pub const MOODS: [&str; 7] = [
 /// One scope a node counted figures at.
 #[derive(Clone, Debug)]
 pub struct Scope<'p> {
-    /// The scope, whole: `xmip:///<cluster>/node/<name>/send/orders`.
+    /// The scope, whole: `xmip:///<cluster>/node/<name>/SendPort/orders`.
     pub scope: &'p str,
-    /// Beneath the scope that published: `send/orders`.
+    /// Beneath the scope that published: `SendPort/orders`.
     pub beneath: &'p str,
     /// Each figure counted at it, read above the scopes beneath as its
     /// kind reads (`observe::Rollup`).
@@ -49,20 +50,15 @@ impl<'p> Scope<'p> {
         self.figures.get(&counted).copied()
     }
 
-    /// The stage it sits beneath and its own name there — `(Send,
-    /// "orders")` for `send/orders` — where it is one stage's Location,
-    /// Subscription or Send Port, beneath the stage itself.
+    /// The stage it is on and its own name there, decoded — `(Send,
+    /// "orders")` for `SendPort/orders` — where the scope ends at a
+    /// Location, Subscription or Send Port, its stage read from its kind
+    /// (`ArtifactKind::stage`; ADR-0027, amendment 2026-12-09).
     #[must_use]
-    pub fn staged(&self) -> Option<(Stage, &'p str)> {
-        let segments: Vec<&str> = self.beneath.split('/').collect();
-        let at = segments
-            .iter()
-            .rposition(|segment| Stage::ALL.iter().any(|stage| stage.name() == *segment))?;
-        let stage = Stage::ALL
-            .into_iter()
-            .find(|stage| stage.name() == segments[at])?;
-        let name = self.beneath.splitn(at + 2, '/').last()?;
-        (at + 1 < segments.len()).then_some((stage, name))
+    pub fn staged(&self) -> Option<(Stage, String)> {
+        let last = artifact::artifacts(self.scope).pop()?;
+        let stage = last.kind.stage()?;
+        (last.scope == self.scope).then(|| (stage, last.name()))
     }
 
     /// Its state: the mood the node says of it, [`Health::Fine`] where it
