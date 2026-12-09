@@ -135,10 +135,9 @@ naming the cluster's file. Each is a module of its own, nested in this
 one — `xmip-core-report-security`, `xmip-core-report-resilience` and
 `xmip-core-report-application-dependency` — answering through the shared
 opening here, and the runtime holds them after the Firewall Report in the
-one list (the
-owner, 2026-12-09: *Prefer repos, modules instead of baking things into an
-existing module or repo where functionality, enums or objects does not
-belong*).
+one list (the owner, 2026-12-09: *Prefer repos, modules instead of baking
+things into an existing module or repo where functionality, enums or
+objects does not belong*).
 
 ## The Regulation Report
 
