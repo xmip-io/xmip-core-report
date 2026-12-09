@@ -8,11 +8,12 @@
 //! ([`cloud_act`]), e-Evidence ([`e_evidence`]), the Data Act
 //! ([`data_act`]) and the AI Act ([`ai_act`]). Requirements more than one
 //! regulation asks are probed once: [`exposure`], [`encryption_in_transit`]
-//! and [`unavailable`], reading what is kept where from [`kept`]. Every Report
+//! and [`outside`], reading what is kept where from [`kept`]. Every Report
 //! is in one list, [`catalog::Reports`], each saying whether it presents
 //! data that already exists or what a Quest probes first, and [`answer`]
 //! answers the list and one Report opened as `xmip_operate.h` section 25
-//! says (ADR-0072, amendment 2026-11-10).
+//! says (ADR-0072, amendment 2026-11-10), every opened Report's levels in
+//! one shape, [`sheet`] (amendment 2026-12-09).
 
 pub mod ai_act;
 pub mod answer;
@@ -28,13 +29,14 @@ pub mod finding;
 mod fixture;
 pub mod gdpr;
 pub mod kept;
+pub mod outside;
 pub mod pdl;
 pub mod quest;
 pub mod regulation;
 pub mod resilience;
 pub mod security;
 pub mod sentence;
-pub mod unavailable;
+pub mod sheet;
 pub mod whole;
 
 pub use catalog::{Data, Kind, LastProbes, Probe, Report, Reports};
@@ -44,6 +46,7 @@ pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,
     Tally,
 };
+pub use sheet::{Line, Sheet};
 
 use std::collections::BTreeMap;
 use xcore::{JourneyId, MessageId};

@@ -12,41 +12,47 @@
 
 use crate::encryption_in_transit::EncryptionInTransit;
 use crate::finding::{Action, Behind, Finding};
-use crate::kept::{NO_RETENTION_SAID, NO_RETENTION_WINDOW, audit_storage};
+use crate::kept::{NO_RETENTION_SAID, RETENTION_OUTSIDE, audit_storage};
+use crate::outside::ClosedOutside;
 use crate::quest::Installation;
 use crate::regulation::{Regulation, Requirement};
-use crate::unavailable::Unavailable;
 
 /// PDL.
 pub struct Pdl;
 
-/// What closes every requirement that needs the patient a Message
-/// concerns.
-const PATIENT_UNDECLARED: &str = "Declaring which Streams carry patient data, and the field \
-                                  that names the patient, is not yet available in Xmip.";
+/// What closes, today, every requirement that needs the patient a Message
+/// concerns: the care provider's systems of record name the patient, and
+/// Xmip's audit names the Messages.
+const PATIENT_OUTSIDE: &str = "Log, in the care provider's systems of record, which name the \
+                               patient, each reading of patient data, and match Xmip's audit to \
+                               it by the Messages and Streams each record names.";
 
 const REQUIREMENTS: &[&dyn Requirement] = &[
     &AccessByNeed,
     &AccessLogged,
     &AccessChecked,
-    &Unavailable {
+    &ClosedOutside {
         name: "A patient told who accessed their data",
         citation: "8 kap. 5 § PDL; 4 kap. 10 § HSLF-FS 2016:40",
-        says: "Xmip cannot yet find in its audit who accessed one patient's data: which Streams \
-               carry patient data, and which field names the patient, cannot be declared yet.",
-        action: "Finding who accessed one patient's data through Xmip is not yet available in \
-                 Xmip.",
+        says: "Xmip's audit names each Message and Stream read and who read it (ADR-0062, \
+               ADR-0070), and keeps no index by patient: which field of a Stream names the \
+               patient is not said in a node's configuration.",
+        action: "Tell a patient who accessed their data from the care provider's access logs, \
+                 which name the patient, with Xmip's audit matched to them by the Messages each \
+                 names.",
     },
     &EncryptionInTransit {
         citation: "3 kap. 15 § 1 HSLF-FS 2016:40",
     },
-    &Unavailable {
+    &ClosedOutside {
         name: "Multifactor authentication",
         citation: "3 kap. 15 § 2 HSLF-FS 2016:40",
         says: "An operator reaches what a node keeps, Messages carrying patient data among \
                them, by an operator certificate or the account its process runs as (ADR-0009); \
-               Xmip asks no second factor.",
-        action: "Asking an operator for a second factor is not yet available in Xmip.",
+               Xmip asks no second factor of its own.",
+        action: "Require the second factor where the operator's identity is held: the operator \
+                 certificate's key in a smart card or the TPM, unlocked by a PIN (ADR-0034), or \
+                 a sign-in with a second factor to the account the process runs as.",
     },
 ];
 
@@ -94,24 +100,23 @@ impl Requirement for AccessByNeed {
             .collect();
         Finding::gap(
             "Each caller holding a role on this node is named in [operate], and a role is \
-             granted for the node as a whole: who may read patient data through Xmip cannot yet \
-             be limited, by Stream or by patient, to those whose work needs it.",
+             granted for the node as a whole, never by Stream or by patient.",
             behind,
             vec![
                 Action::outside(
                     "Name in [operate] only the people and programs whose work needs a role, \
                      under the care provider's conditions for granting access.",
                 ),
-                Action::not_yet(
-                    "Limiting who may read a Message to the Streams their work needs is not yet \
-                     available in Xmip.",
+                Action::outside(
+                    "Place the flows carrying patient data on nodes of their own, whose \
+                     [operate] names only those whose work needs those flows.",
                 ),
             ],
         )
     }
 }
 
-/// Access logged: the audit records it, and cannot yet name the patient.
+/// Access logged: the audit records it, and names no patient.
 struct AccessLogged;
 
 impl Requirement for AccessLogged {
@@ -128,15 +133,16 @@ impl Requirement for AccessLogged {
             "Every Xmip program audits what it does, a command with the user who gave it, each \
              record chained to the one before it (ADR-0062, ADR-0070), so a reading through \
              Xmip is logged. No record names the patient whose data was read, as 4 kap. 9 a § \
-             HSLF-FS 2016:40 asks: which Streams carry patient data cannot be declared yet.",
+             HSLF-FS 2016:40 asks: which Streams carry patient data is not said in a node's \
+             configuration.",
             audit_storage(installation),
-            vec![Action::not_yet(PATIENT_UNDECLARED)],
+            vec![Action::outside(PATIENT_OUTSIDE)],
         )
     }
 }
 
-/// Access checked: the care provider's checks, over an audit kept for as
-/// long as no node can say yet.
+/// Access checked: the care provider's checks, over an audit a node keeps
+/// and reads no retention window for.
 struct AccessChecked;
 
 impl Requirement for AccessChecked {
@@ -162,7 +168,7 @@ impl Requirement for AccessChecked {
                     "Check the audit systematically and repeatedly, by samples and wherever \
                      access no one was granted is suspected, and document each check.",
                 ),
-                Action::not_yet(NO_RETENTION_WINDOW),
+                Action::outside(RETENTION_OUTSIDE),
             ],
         )
     }

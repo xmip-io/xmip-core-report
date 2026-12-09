@@ -17,35 +17,37 @@ use xcore::settings::Applies;
 
 use crate::finding::{Action, Behind, Finding};
 use crate::sentence::opening;
-use crate::whole::Row;
+use crate::sheet::Line;
+use crate::whole::Whole;
 
-/// The Report's name, as it is listed and opened by.
-pub const NAME: &str = "Dependency";
-
-/// What one row is called.
-pub const ROW: &str = "Application";
-
-/// What a row's detail is called: what it connects.
-pub const DETAIL: &str = "connects";
-
-/// Its levels, the first first.
-pub const LEVELS: [&str; 3] = [
-    "the cluster, with a tally of its Applications by state",
-    "a row per Xmip Application, the integrations it groups, with what it connects",
-    "one Application: each connection, and every gap with the action that closes it",
-];
+/// The Dependency Report, as it is listed and opened: a row per Xmip
+/// Application, its detail what it connects.
+pub const REPORT: Whole = Whole {
+    name: "Dependency",
+    covers: "How each integration is connected within Xmip, and every gap in it with the \
+             action that closes it.",
+    row: "Application",
+    detail: "connects",
+    levels: &[
+        "the cluster, with a tally of its Applications by state",
+        "a row per Xmip Application, the integrations it groups, with what it connects",
+        "one Application: each connection, and every gap with the action that closes it",
+    ],
+    titled: |cluster| format!("How each Application of cluster {cluster} is connected"),
+    lines: |cluster, _| rows(cluster),
+};
 
 /// A row per Xmip Application of the cluster's file `cluster`, in the
 /// file's order.
 ///
 /// # Errors
 /// Where the file does not read as a cluster's.
-pub fn rows(cluster: &str) -> Result<Vec<Row>, String> {
+pub fn rows(cluster: &str) -> Result<Vec<Line>, String> {
     Ok(dependency::of(cluster)?.iter().map(row).collect())
 }
 
 /// One Application's row.
-fn row(connected: &Connected) -> Row {
+fn row(connected: &Connected) -> Line {
     let mut says = Vec::new();
     let mut actions = Vec::new();
     for gap in &connected.gaps {
@@ -76,11 +78,7 @@ fn row(connected: &Connected) -> Row {
     } else {
         Finding::gap(says.join(" "), behind, actions)
     };
-    (
-        connected.application.clone(),
-        counted(&connected.things),
-        finding,
-    )
+    Line::found(&connected.application, counted(&connected.things), &finding)
 }
 
 /// A gap in a sentence, with the action that closes it.

@@ -13,7 +13,8 @@ icon and a Probing report icon, not the text*; ADR-0072, amendments
 2026-11-10 and 2026-11-12):
 
 - **Report** — it presents data that already exists: what Xmip keeps, read
-  as it is.
+  as it is, at the view that presents it or by the runtime itself where no
+  view does (ADR-0072, amendment 2026-12-09).
 - **Probing report** — it presents what a Quest probes first. Its entry shows
   how long its last probe took, as the time to expect, or that it has not
   been probed yet.
@@ -34,9 +35,9 @@ entry not built yet is listed and says *not yet available*. The list is
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Not yet: no reader presents them; the Topology draws them |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Not yet |
-| Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
-| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Not yet |
-| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Not yet: decided (ADR-0072, amendment 2026-11-11) |
+| Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Yes, below |
+| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Yes, below |
+| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Yes, below |
 
 The Dead Message Queue's Report carries its abbreviation beside its whole
 name, as the GUI's bar shows the view as DMQ, so a novice reads that the
@@ -85,8 +86,52 @@ is derived, never authored: every identity context, its class and where it
 runs, and every isolation rule of ADR-0022 evaluated on it with its result,
 computable from the identity contexts and those rules, so a Quest probes
 for it. It presents what the rules found and never says an installation
-complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10). Its Quest is
-not built yet.
+complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10).
+
+It reads a cluster's `cluster.xmip` whole, a row per node, since a node's
+Xmip Service runs its one Host Service in process (ADR-0022, amendment
+2026-12-09): the identity contexts its work runs under, each with its class
+and its work, as `configure::residence` reads them from the bindings, and
+clauses 3 and 4 evaluated on them by `xcore::Residency`. Different contexts
+in one Host Service are a gap, closed by binding the work of all but one to
+another node; clause 4 is said where a `highAssurance` context shares a
+node, and asks nothing while no configuration selects the `regulated`
+profile. Work the cluster's nodes place rather than the file binding is a
+gap too: clause 5 decides co-residency before anything starts, so its
+context is said by binding it. A row's detail is the classes its contexts
+are in.
+
+## The Resilience Report
+
+It takes in what *Redundancy* and *Fail Over* were named for (ADR-0072,
+amendment 2026-11-12), reading a `cluster.xmip` whole, a row per part
+(amendment 2026-12-09): each role, Xmip Storage, its standbys' lag and each
+piece of work — a Receive Location, a Send Port, a Work Process — with the
+nodes it is on, as `configure::redundancy` reads them. A part only one node
+stands for, or none, is a gap with the setting that closes it; Xmip Storage
+with standbys is a gap while a primary that vanishes is waited for, never
+replaced, until a witness is built (ADR-0056, amendment 2026-11-08; open
+problem 45), and says where each standby's lag is seen; a Send Port naming
+no second Send Location to fail over to says that the Message fails once its
+retries are spent.
+
+## The Dependency Report
+
+It takes in what *Sanity* was named for (ADR-0072, amendment 2026-11-11),
+reading a `cluster.xmip` whole, a row per Xmip Application, the integrations
+it groups (amendment 2026-12-09): what it connects, each connection, and
+every gap with the action that closes it, as `configure::dependency` walks
+them — a design its node refuses, work no node takes, a step no
+Subscription routes to, a module a Work Process's node is not given, and a
+Party that presents nothing. A Subscription's filter is not judged from the
+file, since a Work Process sets properties no Receive Port promotes.
+
+The three are opened as the Regulation Report is, on a `cluster.xmip` for
+one of its nodes: `xmip report Resilience --configuration cluster.xmip
+--node <node> [--row <part>]`, `Get-XmipReport -Name Security
+-Configuration <path> -Node <node>`, and the GUI's Reports view at
+`/reports?report=Dependency`. A node's own configuration they refuse,
+naming the cluster's file.
 
 ## The Regulation Report
 
@@ -116,8 +161,9 @@ It reads at three levels (the owner, 2026-11-08):
 node's configuration says today — encryption at rest from the data domains
 and `[store]`, encryption on each Receive and Send Location's wire as its
 technology declares it, and the audit — and shows each requirement Xmip
-cannot support yet as a gap whose action is *not yet available in Xmip*:
-how long data is kept (a node reads no retention window), erasure and
+does not close itself as a gap whose action says what closes it outside
+Xmip today (ADR-0072, amendment 2026-12-09): how long data is kept (a node
+reads no retention window), erasure and
 finding one data subject's data, masking personal data in logs and traces,
 declaring the flows that carry personal data, and transfers outside the
 European Union. ADR-0072 lists the nine with their articles.
@@ -125,8 +171,8 @@ European Union. ADR-0072 lists the nine with their articles.
 **The other five.** PDL probes who holds a role on the node, the audit and
 the wire, and shows patient-level logging, the five years and multifactor
 authentication as gaps; the AI Act shows which flows reach an AI system,
-and which carry its output, as gaps not yet available, and the deployer's
-literacy, oversight, monitoring and logs as gaps closed outside Xmip. The
+and which carry its output, and the deployer's literacy, oversight,
+monitoring and logs, as gaps closed outside Xmip. The
 CLOUD Act, e-Evidence and the Data Act's Article 32 put their duties on
 providers, so the Quest probes an installation's exposure to them with four
 requirements written once (`exposure.rs`), each regulation citing them its
@@ -140,7 +186,10 @@ Report that cannot be opened before the file is read and a table whose
 storage names none its database is kept on as a node starting is refused;
 no transport declares its wire yet, so every Location is a gap (ADR-0072
 Open 1). Its answer holds the tally as each state's words and count and
-says what a row is called, so no surface keeps either. The
+says what a row and its detail are called, so no surface keeps either.
+Every Report the runtime opens answers in that one shape, the tally, a row
+per item with its detail and one row in full, and says whether it was read
+or probed (ADR-0072, amendment 2026-12-09). The
 command line opens it as `xmip report Regulation --configuration <path>
 --parameter GDPR [--row <requirement>]`, a name holding a space quoted
 (`--parameter 'CLOUD Act'`), and PowerShell as `Get-XmipReport
@@ -150,5 +199,6 @@ sliced for; both list every Report as `xmip report` and `Get-XmipReport`.
 The GUI's Reports view lists every Report at `/reports` and opens this one
 at `/reports?report=Regulation`, then `&parameter=GDPR`, then
 `&row=<requirement>`; the desktop probes the `cluster.xmip` it edits, on
-the node its `gui.toml` configures or the one `&node=` names, and the web
-host, which edits none, says where its Quest probes.
+the node its `gui.toml` configures or the one `&node=` names, a web host
+the one its `gui.toml` names as `ClusterConfiguration`, and a web host that
+names none says where its Quest probes.

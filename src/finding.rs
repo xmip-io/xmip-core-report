@@ -23,6 +23,14 @@ pub enum State {
 }
 
 impl State {
+    /// Every state's words, in the order a Report's tally counts them: the
+    /// states of every Report whose rows are findings.
+    pub const WORDS: [&str; 3] = [
+        Self::Evidence.words(),
+        Self::Gap.words(),
+        Self::NotApplicable.words(),
+    ];
+
     /// The state's words, as a surface shows them.
     #[must_use]
     pub const fn words(self) -> &'static str {
@@ -88,10 +96,10 @@ pub enum Action {
     /// it say.
     Configure { setting: String, says: String },
     /// Something done outside Xmip, by whoever owns it: IT's database
-    /// server, for one.
+    /// server, for one. Where a node's configuration says nothing of what a
+    /// requirement asks, it is what closes the gap today, never a promise
+    /// (the owner, 2026-12-09: what is presented says what Xmip does).
     Outside { says: String },
-    /// What would close the gap is not yet available in Xmip.
-    NotYetAvailable { says: String },
 }
 
 impl Action {
@@ -99,12 +107,6 @@ impl Action {
     #[must_use]
     pub fn outside(says: impl Into<String>) -> Self {
         Self::Outside { says: says.into() }
-    }
-
-    /// What is not yet available in Xmip, saying what.
-    #[must_use]
-    pub fn not_yet(says: impl Into<String>) -> Self {
-        Self::NotYetAvailable { says: says.into() }
     }
 }
 
@@ -191,9 +193,7 @@ mod tests {
         let evidence = Finding::evidence("sealed", Vec::new());
         assert_eq!(evidence.state(), State::Evidence);
         assert_eq!(evidence.actions(), []);
-        let closing = Action::NotYetAvailable {
-            says: "later".to_string(),
-        };
+        let closing = Action::outside("IT encrypts its server's storage.");
         let gap = Finding::gap("missing", Vec::new(), vec![closing.clone()]);
         assert_eq!(gap.state(), State::Gap);
         assert_eq!(gap.actions(), [closing]);

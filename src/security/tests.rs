@@ -5,7 +5,9 @@ use xcore::Mechanism;
 use xcore::mechanism::stand_in;
 
 use super::*;
+use crate::catalog::Probe;
 use crate::finding::State;
+use crate::fixture::Composed;
 
 fn linked() -> Vec<Mechanism> {
     vec![stand_in::mutual_tls(), stand_in::api_key()]
@@ -20,21 +22,22 @@ fn work_placed_is_a_gap_its_binding_closes() {
     let rows = rows(&cluster.text, &linked()).expect("reads");
     let runs = runs(&cluster.text).expect("reads");
     assert_eq!(rows.len(), cluster.nodes.len());
-    for (node, detail, found) in &rows {
+    for found in &rows {
+        let node = &found.name;
         let located = runs
             .on(node)
             .any(|one| one.placement.placed != Placed::Process);
         if located {
-            assert_eq!(found.state(), State::Gap, "{node}: {}", found.says());
-            assert!(found.says().contains("is placed"), "{}", found.says());
+            assert_eq!(found.state, State::Gap.words(), "{node}: {}", found.says);
+            assert!(found.says.contains("is placed"), "{}", found.says);
             assert!(matches!(
-                found.actions(),
+                found.actions.as_slice(),
                 [Action::Configure { setting, .. }] if setting == "applications"
             ));
         } else {
-            assert_eq!(found.state(), State::NotApplicable, "{node}");
+            assert_eq!(found.state, State::NotApplicable.words(), "{node}");
         }
-        assert_eq!(detail, "none read");
+        assert_eq!(found.detail, "none read");
     }
 }
 
@@ -59,13 +62,31 @@ fn contexts_sharing_a_host_service_are_a_gap_and_one_alone_is_evidence() {
         receive("From C", &two, "mutual-tls"),
     );
     let rows = rows(&text, &linked()).expect("reads");
-    let (node, detail, found) = &rows[0];
-    assert_eq!(node, &one);
-    assert_eq!(detail, "highAssurance, sharedSecret");
-    assert_eq!(found.state(), State::Gap);
-    assert!(found.says().contains("Clause 3"), "{}", found.says());
-    assert!(found.says().contains("Clause 4"), "{}", found.says());
-    let (_, _, alone) = &rows[1];
-    assert_eq!(alone.state(), State::Evidence, "{}", alone.says());
-    assert!(alone.says().contains("'From C'"), "{}", alone.says());
+    let found = &rows[0];
+    assert_eq!(found.name, one);
+    assert_eq!(found.detail, "highAssurance, sharedSecret");
+    assert_eq!(found.state, State::Gap.words());
+    assert!(found.says.contains("Clause 3"), "{}", found.says);
+    assert!(found.says.contains("Clause 4"), "{}", found.says);
+    let alone = &rows[1];
+    assert_eq!(alone.state, State::Evidence.words(), "{}", alone.says);
+    assert!(alone.says.contains("'From C'"), "{}", alone.says);
+}
+
+/// Opened, it answers as every opened Report does, a row per node of the
+/// cluster's file, with the mechanisms the installation's program links.
+#[test]
+fn opened_it_answers_a_row_per_node_of_the_cluster_s_file() {
+    let cluster = test_cluster();
+    let whole = Composed::cluster(&cluster.text);
+    let answer = REPORT.open(&whole, None, None).expect("opens");
+    assert_eq!(answer["detail"], "identity classes");
+    let rows = answer["rows"].as_array().expect("rows");
+    assert_eq!(rows.len(), cluster.nodes.len());
+    let first = cluster.node(0).name.clone();
+    let full = REPORT
+        .open(&whole, None, Some(&first))
+        .expect("opens a node");
+    assert_eq!(full["full"]["name"], first.as_str());
+    assert_eq!(full["full"]["behind"][0]["record"], "ADR-0022");
 }

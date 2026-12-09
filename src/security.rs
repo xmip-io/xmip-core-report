@@ -19,24 +19,26 @@ use xcore::Mechanisms;
 
 use crate::finding::{Action, Behind, Finding};
 use crate::sentence::opening;
-use crate::whole::Row;
+use crate::sheet::Line;
+use crate::whole::Whole;
 
-/// The Report's name, as it is listed and opened by.
-pub const NAME: &str = "Security";
-
-/// What one row is called.
-pub const ROW: &str = "node";
-
-/// What a row's detail is called: the classes of its contexts.
-pub const DETAIL: &str = "identity classes";
-
-/// Its levels, the first first.
-pub const LEVELS: [&str; 3] = [
-    "the cluster, with a tally of its nodes by state",
-    "a row per node: the classes of the identity contexts its work runs under",
-    "one node: each identity context with its class and its work, clauses 3 and 4 \
-     evaluated on them, and the work whose context its file does not say",
-];
+/// The Security Report, as it is listed and opened: a row per node, its
+/// detail the classes of the identity contexts its work runs under.
+pub const REPORT: Whole = Whole {
+    name: "Security",
+    covers: "Every identity context, its class and where it runs, and every isolation rule \
+             evaluated on it with its result.",
+    row: "node",
+    detail: "identity classes",
+    levels: &[
+        "the cluster, with a tally of its nodes by state",
+        "a row per node: the classes of the identity contexts its work runs under",
+        "one node: each identity context with its class and its work, clauses 3 and 4 \
+         evaluated on them, and the work whose context its file does not say",
+    ],
+    titled: |cluster| format!("The identity contexts each node of cluster {cluster} runs"),
+    lines: |cluster, installation| rows(cluster, installation.mechanisms()),
+};
 
 /// The record whose clauses it evaluates.
 const RECORD: &str = "ADR-0022";
@@ -46,7 +48,7 @@ const RECORD: &str = "ADR-0022";
 ///
 /// # Errors
 /// Where the file does not read as a cluster's.
-pub fn rows(cluster: &str, mechanisms: &dyn Mechanisms) -> Result<Vec<Row>, String> {
+pub fn rows(cluster: &str, mechanisms: &dyn Mechanisms) -> Result<Vec<Line>, String> {
     Ok(residence::of(cluster, mechanisms)?
         .iter()
         .map(row)
@@ -54,7 +56,7 @@ pub fn rows(cluster: &str, mechanisms: &dyn Mechanisms) -> Result<Vec<Row>, Stri
 }
 
 /// One node's row.
-fn row(residence: &Residence) -> Row {
+fn row(residence: &Residence) -> Line {
     let contexts = residence.residency.contexts();
     let mut says = Vec::new();
     let mut actions = Vec::new();
@@ -121,7 +123,7 @@ fn row(residence: &Residence) -> Row {
     } else {
         classes.join(", ")
     };
-    (residence.node.clone(), detail, finding)
+    Line::found(&residence.node, detail, &finding)
 }
 
 /// The work whose context the file does not say, a sentence for each

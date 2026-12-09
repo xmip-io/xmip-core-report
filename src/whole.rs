@@ -1,13 +1,81 @@
 //! What the Reports reading a cluster's file whole share — Resilience,
-//! Security and Dependency (ADR-0072, amendment 2026-12-09): the row each
-//! gives, and the cluster's file the installation was read from, which a
-//! node's own document cannot stand in for.
+//! Security and Dependency (ADR-0072, amendment 2026-12-09): each is a
+//! [`Whole`], listed as a Quest probes it and opened as every opened Report
+//! answers, a [`Sheet`] of findings, on the cluster's file the installation
+//! was read from, which a node's own document cannot stand in for.
 
-use crate::finding::Finding;
+use serde_json::Value;
+
+use crate::catalog::{Data, Probe, Report};
+use crate::finding::State;
 use crate::quest::Installation;
+use crate::sheet::{Line, Sheet};
 
-/// One row: its name, its detail and what was found.
-pub type Row = (String, String, Finding);
+/// A Report reading a cluster's file whole: what it is listed by, the
+/// words its rows go by, and how it reads the file.
+#[derive(Clone, Copy)]
+pub struct Whole {
+    /// The name it is listed and opened by.
+    pub name: &'static str,
+    /// What it covers, in a sentence.
+    pub covers: &'static str,
+    /// What one row is called.
+    pub row: &'static str,
+    /// What a row's detail is called.
+    pub detail: &'static str,
+    /// Its levels, the first first.
+    pub levels: &'static [&'static str],
+    /// What it opened, said, for the cluster named.
+    pub titled: fn(&str) -> String,
+    /// Its rows: the cluster's file read whole, with the installation it
+    /// was read for.
+    pub lines: fn(&str, &dyn Installation) -> Result<Vec<Line>, String>,
+}
+
+impl Report for Whole {
+    fn name(&self) -> &str {
+        self.name
+    }
+
+    fn covers(&self) -> &str {
+        self.covers
+    }
+
+    fn data(&self) -> Data<'_> {
+        Data::Quest(Some(self))
+    }
+}
+
+impl Probe for Whole {
+    fn parameter(&self) -> Option<(&str, Vec<&str>)> {
+        None
+    }
+
+    fn row(&self) -> &str {
+        self.row
+    }
+
+    fn levels(&self) -> &[&str] {
+        self.levels
+    }
+
+    fn open(
+        &self,
+        installation: &dyn Installation,
+        _parameter: Option<&str>,
+        row: Option<&str>,
+    ) -> Result<Value, String> {
+        let cluster = cluster(installation, self.name)?;
+        Sheet {
+            title: (self.titled)(&installation.configuration().service.cluster_name),
+            row: self.row,
+            detail: self.detail,
+            states: &State::WORDS,
+            lines: (self.lines)(cluster, installation)?,
+        }
+        .answered(row)
+    }
+}
 
 /// The cluster's file `installation` was read from, for the Report named
 /// `report`.

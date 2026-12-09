@@ -20,25 +20,27 @@ use configure::redundancy::{self, Redundancy, Send, Storage, Work};
 use xcore::settings::Applies;
 
 use crate::finding::{Action, Behind, Finding};
-use crate::whole::Row;
+use crate::sheet::Line;
+use crate::whole::Whole;
 
-/// The Report's name, as it is listed and opened by.
-pub const NAME: &str = "Resilience";
-
-/// What one row is called.
-pub const ROW: &str = "part";
-
-/// What a row's detail is called: the nodes the part is on.
-pub const DETAIL: &str = "nodes";
-
-/// Its levels, the first first.
-pub const LEVELS: [&str; 3] = [
-    "the cluster, with a tally of its parts by state",
-    "a row per part: each role, Xmip Storage, its standbys' lag and each piece of work, \
-     with the nodes it is on",
-    "one part: what stands while a node is gone, what a failover would lose, and the \
-     actions that close a gap",
-];
+/// The Resilience Report, as it is listed and opened: a row per part, its
+/// detail the nodes the part is on.
+pub const REPORT: Whole = Whole {
+    name: "Resilience",
+    covers: "Every single point of failure, each standby's lag behind its primary, and what \
+             a failover would lose.",
+    row: "part",
+    detail: "nodes",
+    levels: &[
+        "the cluster, with a tally of its parts by state",
+        "a row per part: each role, Xmip Storage, its standbys' lag and each piece of work, \
+         with the nodes it is on",
+        "one part: what stands while a node is gone, what a failover would lose, and the \
+         actions that close a gap",
+    ],
+    titled: |cluster| format!("What stands while a node of cluster {cluster} is gone"),
+    lines: |cluster, _| rows(cluster),
+};
 
 /// The record the rules it presents are Xmip's own in.
 const RECORD: &str = "ADR-0056";
@@ -48,7 +50,7 @@ const RECORD: &str = "ADR-0056";
 ///
 /// # Errors
 /// Where the file does not read as a cluster's.
-pub fn rows(cluster: &str) -> Result<Vec<Row>, String> {
+pub fn rows(cluster: &str) -> Result<Vec<Line>, String> {
     let given = redundancy::of(cluster)?;
     let mut rows = roles(&given);
     rows.extend(storage(&given.storage));
@@ -57,7 +59,7 @@ pub fn rows(cluster: &str) -> Result<Vec<Row>, String> {
 }
 
 /// A row per role: a gap where one node declares it, or none.
-fn roles(given: &Redundancy) -> Vec<Row> {
+fn roles(given: &Redundancy) -> Vec<Line> {
     given
         .roles
         .iter()
@@ -99,13 +101,13 @@ fn roles(given: &Redundancy) -> Vec<Row> {
                     behind,
                 ),
             };
-            (format!("The {name} role"), listed(nodes), finding)
+            Line::found(format!("The {name} role"), listed(nodes), &finding)
         })
         .collect()
 }
 
 /// Xmip Storage's row, and its standbys' lag.
-fn storage(storage: &Storage) -> [Row; 2] {
+fn storage(storage: &Storage) -> [Line; 2] {
     let behind = vec![
         Behind::setting("storage.nodes", storage.listed.join(", ")),
         Behind::Record(RECORD.to_string()),
@@ -171,15 +173,15 @@ fn storage(storage: &Storage) -> [Row; 2] {
         ),
     };
     [
-        ("Xmip Storage".to_string(), listed(&nodes), finding),
-        ("Standby lag".to_string(), listed(&nodes), lag),
+        Line::found("Xmip Storage", listed(&nodes), &finding),
+        Line::found("Standby lag", listed(&nodes), &lag),
     ]
 }
 
 /// One piece of work's row: a gap where one node is able to take it, or
 /// none, and, for a Send Port, where a Message fails once its Send Location
 /// has failed its retries.
-fn worked(work: &Work, given: &Redundancy) -> Row {
+fn worked(work: &Work, given: &Redundancy) -> Line {
     let mut says = Vec::new();
     let mut actions = Vec::new();
     let mut behind = Vec::new();
@@ -253,7 +255,7 @@ fn worked(work: &Work, given: &Redundancy) -> Row {
         work.name,
         work.application
     );
-    (name, listed(&work.runs_on), finding)
+    Line::found(name, listed(&work.runs_on), &finding)
 }
 
 /// What a failover of the Send Port `send` would lose, said into `found`.

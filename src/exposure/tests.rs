@@ -120,14 +120,14 @@ fn a_database_server_is_a_gap_closed_outside_xmip_for_where_and_for_keys() {
 }
 
 #[test]
-fn each_send_location_is_a_gap_until_its_destination_can_be_declared() {
+fn each_send_location_is_a_gap_its_partys_agreement_closes() {
     let sent = found(&Composed::of(LOCATIONS), SENT);
     assert_eq!(sent.state(), State::Gap);
     assert_eq!(sent.behind(), [Behind::location(Applies::Send, "out")]);
-    let [Action::NotYetAvailable { says }] = sent.actions() else {
-        panic!("one action, not yet available");
+    let [Action::Outside { says }] = sent.actions() else {
+        panic!("one action, outside Xmip");
     };
-    assert!(says.ends_with("not yet available in Xmip."), "{says}");
+    assert!(says.contains("jurisdiction"), "{says}");
 }
 
 #[test]

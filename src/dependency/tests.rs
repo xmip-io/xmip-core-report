@@ -1,7 +1,9 @@
 use configure::fixture::test_cluster;
 
 use super::*;
+use crate::catalog::Probe;
 use crate::finding::State;
+use crate::fixture::Composed;
 
 /// The Reference Environment: every Application connected, evidence, with
 /// what it connects counted and each connection said.
@@ -11,14 +13,15 @@ fn every_application_of_the_reference_environment_is_connected() {
     let rows = rows(&cluster.text).expect("reads");
     let designed = configure::section::applications(&cluster.text).expect("reads");
     assert_eq!(rows.len(), designed.len());
-    for ((name, detail, found), application) in rows.iter().zip(&designed) {
+    for (found, application) in rows.iter().zip(&designed) {
+        let name = &found.name;
         assert_eq!(name, &application.name);
-        assert_eq!(found.state(), State::Evidence, "{name}: {}", found.says());
-        assert!(detail.contains("Receive Location"), "{detail}");
+        assert_eq!(found.state, State::Evidence.words(), "{name}: {}", found.says);
+        assert!(found.detail.contains("Receive Location"), "{}", found.detail);
         let first = &application.receive_locations[0].name;
         assert!(
             found
-                .says()
+                .says
                 .contains(&format!("the Receive Location '{first}' to"))
         );
     }
@@ -45,9 +48,9 @@ fn every_gap_is_said_with_the_action_closing_it() {
         cluster.name
     );
     let rows = rows(&text).expect("reads");
-    let (_, _, found) = &rows[0];
-    assert_eq!(found.state(), State::Gap);
-    let says = found.says();
+    let found = &rows[0];
+    assert_eq!(found.state, State::Gap.words());
+    let says = &found.says;
     assert!(
         says.contains("The Receive Location 'From A' runs on no node"),
         "{says}"
@@ -65,11 +68,11 @@ fn every_gap_is_said_with_the_action_closing_it() {
         "{says}"
     );
     let settings: Vec<&str> = found
-        .actions()
+        .actions
         .iter()
         .filter_map(|action| match action {
             Action::Configure { setting, .. } => Some(setting.as_str()),
-            _ => None,
+            Action::Outside { .. } => None,
         })
         .collect();
     for setting in [
@@ -80,4 +83,22 @@ fn every_gap_is_said_with_the_action_closing_it() {
     ] {
         assert!(settings.contains(&setting), "{settings:?}");
     }
+}
+
+/// Opened, it answers as every opened Report does, a row per Xmip
+/// Application, each counting what it connects.
+#[test]
+fn opened_it_answers_a_row_per_application() {
+    let cluster = test_cluster();
+    let whole = Composed::cluster(&cluster.text);
+    let answer = REPORT.open(&whole, None, None).expect("opens");
+    assert_eq!(answer["detail"], "connects");
+    let designed = configure::section::applications(&cluster.text).expect("reads");
+    let rows = answer["rows"].as_array().expect("rows");
+    assert_eq!(rows.len(), designed.len());
+    let first = &designed[0].name;
+    let full = REPORT
+        .open(&whole, None, Some(first))
+        .expect("opens an Application");
+    assert_eq!(full["full"]["state"], State::Evidence.words());
 }

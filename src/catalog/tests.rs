@@ -1,6 +1,7 @@
 use abi::operate::{audit, dead_message};
 
 use crate::catalog::{Data, Kind, Report, Reports};
+use crate::regulation::RegulationReport;
 
 /// A Report a module adds, holding what the test gives it.
 struct Added {
@@ -65,6 +66,22 @@ fn the_kind_follows_from_what_a_report_holds() {
     assert_eq!(existing.data().kind(), Kind::ExistingData);
     assert!(existing.data().available());
     assert!(!Data::Existing(None).available());
+    assert!(
+        existing.data().opened().is_none(),
+        "its own reader opens it"
+    );
+    let regulation = RegulationReport::default();
+    let read = Data::Read(&regulation);
+    assert_eq!(read.kind(), Kind::ExistingData);
+    assert!(
+        read.available() && read.opened().is_some(),
+        "section 25 reads it"
+    );
+    assert!(Data::Quest(None).opened().is_none());
+    assert_eq!(
+        (Kind::ExistingData.done(), Kind::Quest.done()),
+        ("read", "probed")
+    );
     assert_eq!(Kind::Quest.word(), "quest");
     assert_eq!(Kind::ExistingData.name(), "Report");
     assert_eq!(Kind::Quest.name(), "Probing report");
@@ -104,7 +121,7 @@ fn a_module_adds_a_report_after_xmips_and_a_second_of_one_name_is_refused() {
 }
 
 #[test]
-fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() {
+fn a_report_no_reader_or_quest_presents_is_the_one_unavailable() {
     let reports = Reports::standard();
     let unavailable: Vec<&str> = reports
         .iter()
@@ -119,11 +136,15 @@ fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() 
             "Expiring certificates and secrets",
             "Parties",
             "Firewall",
-            "Security",
-            "Resilience",
-            "Dependency",
         ]
     );
+    for name in ["Security", "Resilience", "Dependency"] {
+        let held = reports.named(name).expect("listed");
+        assert!(
+            matches!(held.data(), Data::Quest(Some(probe)) if probe.parameter().is_none()),
+            "{name} is probed, with no parameter"
+        );
+    }
     for (name, reader) in [
         ("Audit", audit::AUDIT_READ_ENTRYPOINT),
         (

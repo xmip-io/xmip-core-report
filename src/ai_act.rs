@@ -5,15 +5,16 @@
 //! Xmip is not an AI system (Article 3, point (1)); an installation is a
 //! deployer where it uses one under its authority, and its flows may carry
 //! data to and from one. Which Locations reach an AI system, and which carry
-//! its output, cannot be declared yet, so those are gaps not yet available
-//! in Xmip, never guessed. What a deployer does outside Xmip — AI literacy,
-//! oversight, monitoring — is a gap closed outside Xmip. Article 26 applies
+//! its output, a node's configuration does not say, so those are gaps the
+//! deployer closes outside Xmip today (amendment 2026-12-09), never
+//! guessed. What a deployer does outside Xmip — AI literacy, oversight,
+//! monitoring — is a gap closed outside Xmip too. Article 26 applies
 //! from 2027-12-02 to a high-risk AI system of Annex III and from 2028-08-02
 //! to one of Annex I (Article 113, as amended); Article 4 since 2025-02-02;
 //! Article 50 since 2026-08-02.
 
 use crate::finding::{Action, Behind, Finding};
-use crate::kept::{NO_RETENTION_SAID, NO_RETENTION_WINDOW, audit_storage};
+use crate::kept::{NO_RETENTION_SAID, RETENTION_OUTSIDE, audit_storage};
 use crate::quest::{Installation, locations, sends};
 use crate::regulation::{Regulation, Requirement};
 
@@ -49,7 +50,7 @@ impl Regulation for AiAct {
     }
 }
 
-/// Which Locations reach an AI system: not declarable yet.
+/// Which Locations reach an AI system: the deployer's inventory says.
 struct Reached;
 
 impl Requirement for Reached {
@@ -70,12 +71,13 @@ impl Requirement for Reached {
             );
         }
         Finding::gap(
-            "Whether a Location's far end is an AI system cannot be declared yet, and Xmip never \
-             reads it from an address or a name. Where the organization uses one through a \
-             flow, under its own authority, it is that system's deployer.",
+            "Whether a Location's far end is an AI system a node's configuration does not say, \
+             and Xmip never reads it from an address or a name. Where the organization uses one \
+             through a flow, under its own authority, it is that system's deployer.",
             behind,
-            vec![Action::not_yet(
-                "Declaring which Locations reach an AI system is not yet available in Xmip.",
+            vec![Action::outside(
+                "List, in the deployer's inventory of AI systems, each Location whose far end is \
+                 one, by the name cluster.xmip gives it.",
             )],
         )
     }
@@ -108,8 +110,8 @@ impl Requirement for Literacy {
     }
 }
 
-/// Human oversight: assigned outside Xmip, and no Message held for a
-/// person's review yet.
+/// Human oversight: assigned outside Xmip, and a paused Subscription
+/// holding a flow's Messages for a person to review.
 struct Oversight;
 
 impl Requirement for Oversight {
@@ -126,8 +128,9 @@ impl Requirement for Oversight {
             format!(
                 "Article 26(2) asks the deployer of a high-risk AI system to assign its \
                  oversight to people with the competence, training and authority it needs, and \
-                 their support, which is done outside Xmip. Xmip cannot yet hold a Message for \
-                 a person's review before a flow sends it on. {ARTICLE_26}"
+                 their support, which is done outside Xmip. A paused Subscription holds the \
+                 Messages it matches until an Operator resumes it, so a person may review a \
+                 flow's Messages before it sends them on. {ARTICLE_26}"
             ),
             Vec::new(),
             vec![
@@ -135,9 +138,10 @@ impl Requirement for Oversight {
                     "Assign oversight of each high-risk AI system the flows reach to people with \
                      the competence, training, authority and support it needs.",
                 ),
-                Action::not_yet(
-                    "Holding a Message for a person's review before it is sent on is not yet \
-                     available in Xmip.",
+                Action::outside(
+                    "Where a person reviews a flow's Messages before they reach or leave such a \
+                     system, have an Operator pause its Subscription, and resume it once they \
+                     are reviewed.",
                 ),
             ],
         )
@@ -197,7 +201,7 @@ impl Requirement for Logs {
             ),
             audit_storage(installation),
             vec![
-                Action::not_yet(NO_RETENTION_WINDOW),
+                Action::outside(RETENTION_OUTSIDE),
                 Action::outside(
                     "Keep the logs each high-risk AI system generates, where they are under the \
                      organization's control, at least six months, unless Union or national law \
@@ -231,13 +235,13 @@ impl Requirement for Disclosure {
         Finding::gap(
             "Where a flow carries content an AI system generated or manipulated, a deep fake or \
              text published to inform the public, Article 50(4) asks its deployer to disclose \
-             that it is, since 2026-08-02. Which Send Locations carry such content cannot be \
-             declared yet, and Xmip never guesses it.",
+             that it is, since 2026-08-02. Which Send Locations carry such content a node's \
+             configuration does not say, and Xmip never guesses it.",
             behind,
             vec![
-                Action::not_yet(
-                    "Declaring which Send Locations carry an AI system's output, and marking \
-                     that output as generated, is not yet available in Xmip.",
+                Action::outside(
+                    "Mark an AI system's output as generated where the system produces it, so \
+                     the flows that carry it carry the mark.",
                 ),
                 Action::outside(
                     "Disclose to the people concerned, at the latest when they first meet it, \

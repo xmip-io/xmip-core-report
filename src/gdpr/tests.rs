@@ -39,7 +39,7 @@ fn every_requirement_cites_its_article_and_reads_at_three_levels() {
 }
 
 #[test]
-fn what_xmip_cannot_support_yet_is_a_gap_that_says_so() {
+fn what_a_configuration_says_nothing_of_is_a_gap_closed_outside_xmip_today() {
     let probed = Composed::of("").probed();
     for name in [
         "Data minimization in logs and traces",
@@ -51,10 +51,10 @@ fn what_xmip_cannot_support_yet_is_a_gap_that_says_so() {
     ] {
         let found = found(&probed, name);
         assert_eq!(found.finding.state(), State::Gap, "{name}");
-        let [Action::NotYetAvailable { says }] = found.finding.actions() else {
-            panic!("{name}: one action, not yet available");
+        let [Action::Outside { says }] = found.finding.actions() else {
+            panic!("{name}: one action, done outside Xmip");
         };
-        assert!(says.ends_with("not yet available in Xmip."), "{says}");
+        assert!(says.ends_with('.'), "{says}");
     }
 }
 
@@ -145,12 +145,9 @@ fn a_plain_or_undeclared_wire_is_a_gap_with_its_actions() {
     let found = found(&probed, "Encryption in transit");
     assert_eq!(found.finding.state(), State::Gap);
     assert_eq!(found.finding.behind().len(), 2);
-    let [
-        Action::Configure { setting, .. },
-        Action::NotYetAvailable { says },
-    ] = found.finding.actions()
+    let [Action::Configure { setting, .. }, Action::Outside { says }] = found.finding.actions()
     else {
-        panic!("a change for the plain one, not yet for the undeclared");
+        panic!("a change for the plain one, a check outside Xmip for the undeclared");
     };
     assert_eq!(setting, "receive_locations.in");
     assert!(says.contains("out"), "{says}");

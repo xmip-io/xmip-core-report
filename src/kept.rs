@@ -12,14 +12,19 @@
 use crate::finding::Behind;
 use crate::quest::{AtRest, Installation};
 
-/// What every requirement asking how long Xmip keeps something says
-/// closes it.
-pub const NO_RETENTION_WINDOW: &str = "A retention window on a node is not yet available in Xmip.";
+/// What closes, today, every requirement asking how long Xmip keeps
+/// something: the retention schedule and the archive are their owners'
+/// (ADR-0040).
+pub const RETENTION_OUTSIDE: &str = "Record in the retention schedule how long each flow's data \
+                                     may be kept, and have the archive's owner archive and \
+                                     remove what a node's Storage keeps beyond it, as Xmip \
+                                     leaves what becomes of archived data to that owner \
+                                     (ADR-0040).";
 
 /// Why a node's configuration says nothing of how long Xmip keeps what it
 /// keeps.
-pub const NO_RETENTION_SAID: &str = "A node reads no retention window: retention and \
-                                     archiving are built and not in the node, so its \
+pub const NO_RETENTION_SAID: &str = "A node keeps what it holds and reads no retention window: \
+                                     archiving by a window is not a step of the node, so its \
                                      configuration says nothing of how long what Xmip keeps \
                                      is kept.";
 

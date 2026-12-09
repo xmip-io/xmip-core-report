@@ -10,20 +10,21 @@
 //! [`Found`], with what is behind it and the actions that close it. The list
 //! of every Report holds it as the Regulation Report, [`RegulationReport`]
 //! (ADR-0072, amendment 2026-11-10), which presents what the Quest finds as
-//! the JSON `xmip_operate.h` section 25 names: the worked example of a
-//! Quest's answer, beside its Quest.
+//! every opened Report answers, a [`Sheet`] (amendment 2026-12-09): its
+//! rows the requirements, their detail the citation.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::ai_act::AiAct;
 use crate::catalog::{Data, Probe, Report};
 use crate::cloud_act::CloudAct;
 use crate::data_act::DataAct;
 use crate::e_evidence::EEvidence;
-use crate::finding::{Action, Behind, Finding, State};
+use crate::finding::{Finding, State};
 use crate::gdpr::Gdpr;
 use crate::pdl::Pdl;
 use crate::quest::{Installation, Quest};
+use crate::sheet::{Line, Sheet};
 
 /// The Regulation Quest's name, and the Regulation Report's.
 pub const NAME: &str = "Regulation";
@@ -287,7 +288,7 @@ impl Probe for RegulationReport {
     }
 
     fn row(&self) -> &'static str {
-        "requirement"
+        ROW
     }
 
     fn levels(&self) -> &[&str] {
@@ -305,79 +306,30 @@ impl Probe for RegulationReport {
     }
 }
 
-/// What the Regulation Quest found: the regulation with its tally, each
-/// state's words and count, and a row per requirement; and the requirement
-/// named `row` in full where one is.
+/// What the Regulation Quest found, as every opened Report answers
+/// ([`Sheet`]): the regulation with its tally of each state, a row per
+/// requirement, its detail the citation, and the requirement named `row` in
+/// full where one is.
 ///
 /// # Errors
 /// Where no requirement is named `row`, naming those there are.
 fn answered(probed: &Probed, row: Option<&str>) -> Result<Value, String> {
-    let tally = probed.tally();
-    let counted = [
-        (State::Evidence, tally.evidence),
-        (State::Gap, tally.gap),
-        (State::NotApplicable, tally.not_applicable),
-    ];
-    let rows: Vec<Value> = probed
-        .rows()
-        .map(
-            |row| json!({ "name": row.name, "citation": row.citation, "state": row.state.words() }),
-        )
-        .collect();
-    let mut found = json!({
-        "title": probed.title(),
-        "tally": counted
+    Sheet {
+        title: probed.title().to_string(),
+        row: ROW,
+        detail: "citation",
+        states: &State::WORDS,
+        lines: probed
+            .found
             .iter()
-            .map(|(state, count)| json!({ "state": state.words(), "count": count }))
-            .collect::<Vec<_>>(),
-        "rows": rows,
-    });
-    if let Some(name) = row {
-        let one = probed.requirement(name).ok_or_else(|| {
-            let names: Vec<&str> = probed.rows().map(|row| row.name).collect();
-            format!(
-                "no requirement of {} is named '{name}'; there are: {}",
-                probed.regulation(),
-                names.join(", ")
-            )
-        })?;
-        found["requirement"] = requirement(one);
+            .map(|found| Line::found(&found.name, &found.citation, &found.finding))
+            .collect(),
     }
-    Ok(found)
+    .answered(row)
 }
 
-/// One requirement in full: what was found, what is behind it and the
-/// actions that close it.
-fn requirement(found: &Found) -> Value {
-    let finding = &found.finding;
-    json!({
-        "name": found.name, "citation": found.citation, "state": finding.state().words(),
-        "says": finding.says(),
-        "behind": finding.behind().iter().map(behind).collect::<Vec<_>>(),
-        "actions": finding.actions().iter().map(action).collect::<Vec<_>>(),
-    })
-}
-
-fn behind(behind: &Behind) -> Value {
-    match behind {
-        Behind::Location { side, name } => {
-            json!({ "kind": "location", "side": side.word(), "name": name })
-        }
-        Behind::Stream(stream) => json!({ "kind": "stream", "stream": stream.to_string() }),
-        Behind::Setting { key, value } => json!({ "kind": "setting", "key": key, "value": value }),
-        Behind::Record(record) => json!({ "kind": "record", "record": record }),
-    }
-}
-
-fn action(action: &Action) -> Value {
-    match action {
-        Action::Configure { setting, says } => {
-            json!({ "kind": "configure", "setting": setting, "says": says })
-        }
-        Action::Outside { says } => json!({ "kind": "outside", "says": says }),
-        Action::NotYetAvailable { says } => json!({ "kind": "not-yet-available", "says": says }),
-    }
-}
+/// What a row of the Regulation Report is.
+const ROW: &str = "requirement";
 
 #[cfg(test)]
 mod tests;
