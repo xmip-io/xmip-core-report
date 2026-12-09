@@ -18,6 +18,11 @@ abi = { workspace = true }
 # The list and what a Quest found, answered as the header's JSON, in memory
 # only (ADR-0031 clause 2).
 serde_json = "1"
+# The firewall a cluster's file names beside it, and every crossing each
+# node makes behind it, open, closed or not declared, which the Firewall
+# Quest presents (ADR-0072, amendments 2026-12-08 and 2026-12-09).
+# xfirewall, because the Firewall Quest is this crate's module `firewall`.
+xfirewall = { workspace = true }
 # What the nodes attempted across the firewall, as they publish it, set
 # beside the crossings the cluster's file declares (ADR-0072, amendment
 # 2026-12-08).

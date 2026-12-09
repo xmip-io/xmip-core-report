@@ -7,7 +7,7 @@
 //! network (ADR-0072 clause 5). Its rows are derived, never authored: every
 //! TCP port and every path a file-based Location touches, inbound and
 //! outbound, as the cluster's file places them and its firewall opens them
-//! (`configure::firewall::crossings`), handed in by whoever composes the
+//! (`xfirewall::crossings`), handed in by whoever composes the
 //! installation (ADR-0068), with what the nodes attempted across each as
 //! they publish it (`observe::Crossing`): how many attempts, how many
 //! refused, and the last. Each row comes to a [`State`] — refused,

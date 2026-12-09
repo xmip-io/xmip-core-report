@@ -69,7 +69,7 @@ follows. The Firewall Quest, `FirewallQuest`, listed as the Firewall
 Report, `FirewallReport` (`firewall.rs`; ADR-0072, amendment 2026-12-08),
 takes no parameter: a row per crossing each node of the cluster makes,
 open, closed or not declared as the firewall its cluster's file names
-beside it says (`configure::firewall`), with what the nodes attempted
+beside it says (`xmip-core-firewall`), with what the nodes attempted
 across it as the publication handed in says (`observe::Crossing`) — how
 many attempts, how many refused, the last — and each attempt no crossing
 is at as a row of its own (`firewall/found.rs`). Each row comes to a state,

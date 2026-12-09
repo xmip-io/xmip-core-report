@@ -88,7 +88,7 @@ it reaches and each Send Port placed on it — with its node, direction,
 protocol, port or path, other side, what the firewall declares, attempts,
 refused and last attempt, and what the runtime says of it as the row's
 tooltip. The firewall is the one the cluster's file names in
-`[environment] firewall`, read from beside it (`configure::firewall`, the
+`[environment] firewall`, read from beside it (`xmip-core-firewall`, the
 one check the System Tests' far ends enforce): *open* where an opening lets
 the crossing through, or it stays inside the cluster; *closed* where none
 does, a Location behind the firewall shown once for every far end of its

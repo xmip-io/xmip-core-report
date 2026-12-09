@@ -11,7 +11,7 @@
 //! counted: the runtime counts at its Locations alone.
 
 use codec::civil::CivilTime;
-use configure::firewall::{Crossing, Declared, Direction, Firewall};
+use xfirewall::{Crossing, Declared, Direction, Firewall};
 
 use super::UNDECLARED;
 

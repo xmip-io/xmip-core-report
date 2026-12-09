@@ -6,9 +6,9 @@
 
 use std::collections::BTreeMap;
 
-use configure::firewall::{Crossing, Firewall, every_crossing};
 use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml, slice};
 use xcore::settings::Applies;
+use xfirewall::{Crossing, Firewall, every_crossing};
 
 use crate::quest::{AtRest, Installation, Quest, Wire};
 use crate::regulation::{Probed, RegulationQuest, Regulations};
