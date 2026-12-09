@@ -81,7 +81,7 @@ impl Behind {
 }
 
 /// An action that closes a gap. The operator applies it; a Quest never
-/// does. Its kind is one of `observe::ActionKind`'s, the one closed model
+/// does. Its kind is one of `action::ActionKind`'s, the one closed model
 /// every action is (ADR-0072 clause 5, folded into ADR-0052's amendment of
 /// 2026-12-09): never an act, since a Report only finds.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -99,11 +99,11 @@ pub enum Action {
 impl Action {
     /// Its kind, as every action's is said.
     #[must_use]
-    pub const fn kind(&self) -> observe::ActionKind {
+    pub const fn kind(&self) -> action::ActionKind {
         match self {
-            Self::Configure { .. } => observe::ActionKind::Configure,
-            Self::Outside { .. } => observe::ActionKind::Outside,
-            Self::NotYetAvailable { .. } => observe::ActionKind::NotYetAvailable,
+            Self::Configure { .. } => action::ActionKind::Configure,
+            Self::Outside { .. } => action::ActionKind::Outside,
+            Self::NotYetAvailable { .. } => action::ActionKind::NotYetAvailable,
         }
     }
 
