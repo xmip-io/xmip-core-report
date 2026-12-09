@@ -10,6 +10,7 @@
 
 use configure::{ConfiguredLocation, XmipConfigurationDocument};
 use xcore::settings::Applies;
+use xcore::{Mechanism, Mechanisms};
 
 /// A Quest: it probes an installation and returns what it found, the data
 /// a Report presents.
@@ -39,7 +40,25 @@ pub trait Installation {
     /// `audit`, as [`XmipConfigurationDocument::domains`] names it — is kept
     /// at rest, as Xmip Storage reads its table.
     fn at_rest(&self, domain: &str) -> AtRest;
+
+    /// The cluster's file the node's configuration was sliced from, where
+    /// it was read from one: what the Resilience, Security and Dependency
+    /// Quests read whole (ADR-0072, amendment 2026-12-09). None where a
+    /// node's own document was handed in.
+    fn cluster(&self) -> Option<&str> {
+        None
+    }
+
+    /// The mechanisms the program composing it links, which a Location's
+    /// `accept.mechanism` and a Party's identities name (ADR-0068): none
+    /// where it hands in none, so every word names no mechanism.
+    fn mechanisms(&self) -> &dyn Mechanisms {
+        &NO_MECHANISM
+    }
 }
+
+/// The mechanisms an installation handing in none links.
+static NO_MECHANISM: Vec<Mechanism> = Vec::new();
 
 /// What a Location's technology declares of its wire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

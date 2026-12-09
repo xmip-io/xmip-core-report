@@ -5,7 +5,9 @@
 use std::collections::BTreeMap;
 
 use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml};
+use xcore::mechanism::stand_in;
 use xcore::settings::Applies;
+use xcore::{Mechanism, Mechanisms};
 
 use crate::quest::{AtRest, Installation, Quest, Wire};
 use crate::regulation::{Probed, RegulationQuest, Regulations};
@@ -23,6 +25,8 @@ pub struct Composed {
     configuration: XmipConfigurationDocument,
     wires: BTreeMap<&'static str, Wire>,
     at_rest: BTreeMap<&'static str, AtRest>,
+    cluster: Option<String>,
+    mechanisms: Vec<Mechanism>,
 }
 
 impl Composed {
@@ -32,6 +36,26 @@ impl Composed {
             configuration: parse_toml(&format!("{HEAD}{tables}")).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
+            cluster: None,
+            mechanisms: Vec::new(),
+        }
+    }
+
+    /// The cluster's file `cluster`, sliced for its first node, linking
+    /// the stand-ins for `mutual-tls`, `api-key` and `ssh-key`.
+    pub fn cluster(cluster: &str) -> Self {
+        let node = configure::cluster::nodes(cluster).expect("reads");
+        let slice = configure::cluster::slice(cluster, &node[0]).expect("slices");
+        Self {
+            configuration: parse_toml(&slice).expect("parses"),
+            wires: BTreeMap::new(),
+            at_rest: BTreeMap::new(),
+            cluster: Some(cluster.to_string()),
+            mechanisms: vec![
+                stand_in::mutual_tls(),
+                stand_in::api_key(),
+                stand_in::ssh_key(),
+            ],
         }
     }
 
@@ -75,5 +99,13 @@ impl Installation for Composed {
 
     fn at_rest(&self, domain: &str) -> AtRest {
         self.at_rest.get(domain).copied().unwrap_or(AtRest::Sealed)
+    }
+
+    fn cluster(&self) -> Option<&str> {
+        self.cluster.as_deref()
+    }
+
+    fn mechanisms(&self) -> &dyn Mechanisms {
+        &self.mechanisms
     }
 }
