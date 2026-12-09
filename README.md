@@ -25,10 +25,17 @@ Regulation Quest, `RegulationQuest`
 one Quest, the regulation a parameter from an open set, `Regulations`, to
 which a module adds its own `Regulation`. Each requirement cites its
 article and is found as evidence, a gap or not applicable, with the
-Locations, Streams and settings behind it and the actions that close a
-gap, which the operator applies. It never judges whether an installation
-meets a regulation. GDPR (the General Data Protection Regulation),
-`gdpr.rs`, is the first regulation.
+Locations, Streams, settings and records behind it and the actions that
+close a gap, which the operator applies. It never judges whether an
+installation meets a regulation. Xmip's own are GDPR (the General Data
+Protection Regulation), `gdpr.rs`, the first; PDL, `pdl.rs`; the CLOUD
+Act, `cloud_act.rs`; e-Evidence, `e_evidence.rs`; the Data Act's Chapter
+VII, `data_act.rs`; and the AI Act, `ai_act.rs` (ADR-0072, amendment
+2026-12-08). What more than one asks is probed once: the four exposure
+requirements the CLOUD Act, e-Evidence and the Data Act cite
+(`exposure.rs`), encryption in transit (`encryption_in_transit.rs`), where
+each data domain is kept (`kept.rs`), and a requirement not yet available
+(`unavailable.rs`).
 
 ```rust
 let regulations = Regulations::standard();

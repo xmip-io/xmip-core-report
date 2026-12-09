@@ -79,8 +79,13 @@ impl Composed {
 
     /// What the GDPR Quest finds of it.
     pub fn probed(&self) -> Probed {
+        self.probed_by("GDPR")
+    }
+
+    /// What the Quest given `regulation` finds of it.
+    pub fn probed_by(&self, regulation: &str) -> Probed {
         let regulations = Regulations::standard();
-        RegulationQuest::of(&regulations, "GDPR")
+        RegulationQuest::of(&regulations, regulation)
             .expect("held")
             .probe(self)
     }

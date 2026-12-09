@@ -84,3 +84,27 @@ pub enum AtRest {
     /// Not on this node: the Storage nodes it lists keep it.
     StorageNodes,
 }
+
+/// Every Location of `configuration` with its side: each Receive Location,
+/// then each Send Location, in the order the file gives them. The one order
+/// every requirement that reads the Locations shows them in.
+#[must_use]
+pub fn locations(configuration: &XmipConfigurationDocument) -> Vec<(Applies, &ConfiguredLocation)> {
+    configuration
+        .receive_locations
+        .iter()
+        .map(|location| (Applies::Receive, location))
+        .chain(sends(configuration))
+        .collect()
+}
+
+/// Every Send Location of `configuration` with its side, in the order the
+/// file gives them.
+pub fn sends(
+    configuration: &XmipConfigurationDocument,
+) -> impl Iterator<Item = (Applies, &ConfiguredLocation)> {
+    configuration
+        .send_locations
+        .iter()
+        .map(|location| (Applies::Send, location))
+}
