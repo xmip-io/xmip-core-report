@@ -1,8 +1,7 @@
 #![forbid(unsafe_code)]
 //! What a Report presents, and the Quests that probe for it (ADR-0072).
 //!
-//! A [`ReportRecord`] is a typed record a [`ReportDataSink`] receives. A
-//! [`quest::Quest`] probes an [`quest::Installation`] for data a Report
+//! A [`quest::Quest`] probes an [`quest::Installation`] for data a Report
 //! presents; the first is the Regulation Quest ([`regulation`]), its
 //! regulation a parameter: GDPR ([`gdpr`]), PDL ([`pdl`]), the CLOUD Act
 //! ([`cloud_act`]), e-Evidence ([`e_evidence`]), the Data Act
@@ -50,51 +49,3 @@ pub use regulation::{
     Tally,
 };
 pub use sheet::{Line, Sheet};
-
-use std::collections::BTreeMap;
-use xcore::{JourneyId, MessageId};
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ReportRecord {
-    pub record_type: String,
-    pub journey_id: JourneyId,
-    pub message_id: Option<MessageId>,
-    pub timestamp_unix_nanos: i128,
-    pub fields: BTreeMap<String, String>,
-}
-
-pub trait ReportDataSink: Send + Sync {
-    fn write(&self, record: ReportRecord);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::Mutex;
-
-    struct Kept(Mutex<Vec<ReportRecord>>);
-
-    impl ReportDataSink for Kept {
-        fn write(&self, record: ReportRecord) {
-            if let Ok(mut kept) = self.0.lock() {
-                kept.push(record);
-            }
-        }
-    }
-
-    #[test]
-    fn a_record_reaches_the_sink_with_its_fields() {
-        let kept = Kept(Mutex::new(Vec::new()));
-        let record = ReportRecord {
-            record_type: "delivery".to_string(),
-            journey_id: JourneyId::new(1),
-            message_id: Some(MessageId::new(2)),
-            timestamp_unix_nanos: 3,
-            fields: [("bytes".to_string(), "512".to_string())]
-                .into_iter()
-                .collect(),
-        };
-        kept.write(record.clone());
-        assert_eq!(kept.0.lock().expect("kept").as_slice(), &[record]);
-    }
-}
