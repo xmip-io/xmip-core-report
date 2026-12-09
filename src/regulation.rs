@@ -3,8 +3,10 @@
 //!
 //! A regulation is a [`Regulation`], its requirements each a
 //! [`Requirement`] that cites its article and probes the installation. The
-//! set is open: Xmip's own are [`Regulations::standard`], and a module adds
-//! one by handing its own to [`Regulations::with`]. What the Quest finds
+//! set is open and this crate names none of it: each regulation is a module
+//! of its own, which whoever composes hands to [`Regulations::with`], or,
+//! to the list of every Report, to [`crate::Reports::regulate`] (ADR-0072,
+//! amendment 2026-12-09). What the Quest finds
 //! reads at three levels (the owner, 2026-11-08): the regulation with its
 //! [`Tally`], its requirements one [`Row`] each, and one requirement,
 //! [`Found`], with what is behind it and the actions that close it. The list
@@ -15,14 +17,8 @@
 
 use serde_json::{Value, json};
 
-use crate::ai_act::AiAct;
 use crate::catalog::{Data, Probe, Report};
-use crate::cloud_act::CloudAct;
-use crate::data_act::DataAct;
-use crate::e_evidence::EEvidence;
 use crate::finding::{Action, Behind, Finding, State};
-use crate::gdpr::Gdpr;
-use crate::pdl::Pdl;
 use crate::quest::{Installation, Quest};
 
 /// The Regulation Quest's name, and the Regulation Report's.
@@ -60,38 +56,31 @@ pub trait Requirement: Send + Sync {
     fn probe(&self, installation: &dyn Installation) -> Finding;
 }
 
-/// The regulations a Quest may be given: Xmip's own and every one a module
-/// adds.
+/// The regulations a Quest may be given: each one a module adds, in the
+/// order whoever composes them hands them in.
 #[derive(Default)]
 pub struct Regulations {
     held: Vec<Box<dyn Regulation>>,
 }
 
 impl Regulations {
-    /// Xmip's own regulations, in the order every surface lists them: GDPR
-    /// and PDL; the CLOUD Act, e-Evidence and the Data Act's Chapter VII,
-    /// which reach or shield what Xmip keeps and sends; and the AI Act
-    /// (ADR-0072, amendment 2026-12-08).
-    #[must_use]
-    pub fn standard() -> Self {
-        Self {
-            held: vec![
-                Box::new(Gdpr),
-                Box::new(Pdl),
-                Box::new(CloudAct),
-                Box::new(EEvidence),
-                Box::new(DataAct),
-                Box::new(AiAct),
-            ],
-        }
-    }
-
     /// The same set with `regulation` added.
     ///
     /// # Errors
     ///
     /// Where a regulation of its name is already held, saying so.
     pub fn with(mut self, regulation: Box<dyn Regulation>) -> Result<Self, String> {
+        self.hold(regulation)?;
+        Ok(self)
+    }
+
+    /// Add `regulation` after every one held.
+    ///
+    /// # Errors
+    ///
+    /// Where a regulation of its name is already held, saying so; nothing
+    /// is added.
+    pub fn hold(&mut self, regulation: Box<dyn Regulation>) -> Result<(), String> {
         if self.named(regulation.name()).is_some() {
             return Err(format!(
                 "a regulation named '{}' is already held",
@@ -99,7 +88,7 @@ impl Regulations {
             ));
         }
         self.held.push(regulation);
-        Ok(self)
+        Ok(())
     }
 
     /// The regulation named `name`, where one is held.
@@ -257,12 +246,23 @@ impl RegulationReport {
     pub const fn new(regulations: Regulations) -> Self {
         Self { regulations }
     }
+
+    /// Add `regulation` to the choices its parameter takes, after every one
+    /// held.
+    ///
+    /// # Errors
+    ///
+    /// Where a regulation of its name is already held, saying so; nothing
+    /// is added.
+    pub fn hold(&mut self, regulation: Box<dyn Regulation>) -> Result<(), String> {
+        self.regulations.hold(regulation)
+    }
 }
 
 impl Default for RegulationReport {
-    /// Over Xmip's own regulations.
+    /// Over no regulation yet: each is handed in by whoever composes.
     fn default() -> Self {
-        Self::new(Regulations::standard())
+        Self::new(Regulations::default())
     }
 }
 

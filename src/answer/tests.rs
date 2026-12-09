@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use crate::answer::{NOT_PROBED, NOT_YET, UNREAD, listed, milliseconds, opened, probe_of};
 use crate::catalog::{Data, LastProbes, Probe, Report, Reports};
-use crate::fixture::{Composed, LOCATIONS};
+use crate::fixture::{Composed, LOCATIONS, Sample};
 use crate::quest::{AtRest, Installation, Wire};
 
 /// The last probe of every Report, the one `took` says or none.
@@ -28,8 +28,15 @@ impl LastProbes for Unread {
     }
 }
 
+/// Every Report, the Regulation Report given a regulation a module adds.
+fn sampled() -> Reports {
+    let mut reports = Reports::standard();
+    reports.regulate(Box::new(Sample)).expect("taken");
+    reports
+}
+
 fn list(kept: &dyn LastProbes) -> Value {
-    serde_json::from_str(&listed(&Reports::standard(), kept, None).expect("listed")).expect("JSON")
+    serde_json::from_str(&listed(&sampled(), kept, None).expect("listed")).expect("JSON")
 }
 
 fn named<'v>(list: &'v Value, name: &str) -> &'v Value {
@@ -68,7 +75,7 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
         regulation["parameter"],
         json!({
             "name": "regulation",
-            "choices": ["GDPR", "PDL", "CLOUD Act", "e-Evidence", "Data Act", "AI Act"],
+            "choices": ["Sample"],
         })
     );
     assert_eq!(regulation["row"], "requirement");
@@ -144,7 +151,7 @@ fn installation() -> Composed {
 }
 
 fn open(report: &str, parameter: Option<&str>, row: Option<&str>) -> Result<Value, String> {
-    let reports = Reports::standard();
+    let reports = sampled();
     opened(&reports, report, parameter, row, &installation()).map(|(text, took)| {
         let answer: Value = serde_json::from_str(&text).expect("JSON");
         assert_eq!(answer["took_ms"], milliseconds(took));
@@ -154,34 +161,34 @@ fn open(report: &str, parameter: Option<&str>, row: Option<&str>) -> Result<Valu
 
 #[test]
 fn the_regulation_opens_at_its_tally_and_rows_and_one_requirement_in_full() {
-    let answer = open("Regulation", Some("GDPR"), None).expect("opened");
+    let answer = open("Regulation", Some("Sample"), None).expect("opened");
     assert_eq!(
         (&answer["report"], &answer["parameter"], &answer["node"]),
-        (&json!("Regulation"), &json!("GDPR"), &json!("d"))
+        (&json!("Regulation"), &json!("Sample"), &json!("d"))
     );
     assert_eq!(answer["row"], "requirement", "what a row is called");
     assert!(
         answer["title"]
             .as_str()
-            .is_some_and(|title| title.contains("2016/679"))
+            .is_some_and(|title| title.contains("Articles 1 to 3"))
     );
     assert_eq!(
         answer["tally"],
         json!([
             { "state": "evidence", "count": 1 },
-            { "state": "gap", "count": 8 },
+            { "state": "gap", "count": 2 },
             { "state": "not applicable", "count": 0 },
         ])
     );
     let rows = answer["rows"].as_array().expect("rows");
-    assert_eq!(rows.len(), 9);
+    assert_eq!(rows.len(), 3);
     assert!(
         rows.iter()
             .all(|row| row["state"] == "gap" || row["state"] == "evidence")
     );
     assert!(answer.get("requirement").is_none());
 
-    let transit = open("Regulation", Some("GDPR"), Some("Encryption in transit")).expect("one");
+    let transit = open("Regulation", Some("Sample"), Some("Encryption in transit")).expect("one");
     let requirement = &transit["requirement"];
     assert_eq!(requirement["state"], "gap");
     assert_eq!(
@@ -193,7 +200,7 @@ fn the_regulation_opens_at_its_tally_and_rows_and_one_requirement_in_full() {
     assert_eq!(requirement["actions"][1]["kind"], "not-yet-available");
     assert_eq!(transit["rows"], answer["rows"], "the levels above it too");
 
-    let rest = open("Regulation", Some("GDPR"), Some("Encryption at rest")).expect("one");
+    let rest = open("Regulation", Some("Sample"), Some("Encryption at rest")).expect("one");
     assert_eq!(
         rest["requirement"]["behind"],
         json!([{ "kind": "setting", "key": "runtime.storage", "value": "postgresql" }])
@@ -203,13 +210,8 @@ fn the_regulation_opens_at_its_tally_and_rows_and_one_requirement_in_full() {
 
 #[test]
 fn a_regulation_named_in_words_opens_and_a_record_is_behind_its_kind() {
-    let answer = open(
-        "Regulation",
-        Some("CLOUD Act"),
-        Some("Nothing sent unasked"),
-    )
-    .expect("one");
-    assert_eq!(answer["parameter"], "CLOUD Act");
+    let answer = open("Regulation", Some("Sample"), Some("Nothing sent unasked")).expect("one");
+    assert_eq!(answer["parameter"], "Sample");
     assert_eq!(answer["requirement"]["state"], "evidence");
     assert_eq!(
         answer["requirement"]["behind"],
@@ -273,7 +275,7 @@ fn a_quest_a_module_adds_is_opened_through_the_same_answer() {
         "what it does not answer is not made up: no tally of zeros, no title"
     );
     let refused =
-        opened(&reports, "Plain", Some("GDPR"), None, &installation()).expect_err("refused");
+        opened(&reports, "Plain", Some("Sample"), None, &installation()).expect_err("refused");
     assert!(refused.contains("takes no parameter"), "{refused}");
 }
 
@@ -303,13 +305,13 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "Regulation",
             None,
             None,
-            "takes its regulation, one of: GDPR, PDL, CLOUD Act, e-Evidence, Data Act, AI Act",
+            "takes its regulation, one of: Sample",
         ),
         (
             "Regulation",
-            Some("GDPR"),
+            Some("Sample"),
             Some("Elsewhere"),
-            "no requirement of GDPR is named",
+            "no requirement of Sample is named",
         ),
     ] {
         let refused = open(report, parameter, row).expect_err("refused");
@@ -318,7 +320,7 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "{refused}"
         );
         if row.is_none() {
-            let asked = probe_of(&Reports::standard(), report, parameter).err();
+            let asked = probe_of(&sampled(), report, parameter).err();
             assert_eq!(asked, Some(refused), "refused before any installation");
         }
     }

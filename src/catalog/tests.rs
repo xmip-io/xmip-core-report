@@ -1,6 +1,8 @@
 use abi::operate::{audit, dead_message};
 
 use crate::catalog::{Data, Kind, Report, Reports};
+use crate::fixture::Sample;
+use crate::regulation::{Regulation, Requirement};
 
 /// A Report a module adds, holding what the test gives it.
 struct Added {
@@ -101,6 +103,50 @@ fn a_module_adds_a_report_after_xmips_and_a_second_of_one_name_is_refused() {
         .is_err()
     );
     assert_eq!(names(&held), ["One"], "nothing added by a refusal");
+}
+
+/// A regulation a module of its own adds, asking nothing.
+struct Regulated;
+
+impl Regulation for Regulated {
+    fn name(&self) -> &'static str {
+        "Regulated"
+    }
+
+    fn title(&self) -> &'static str {
+        "A regulation in a module of its own"
+    }
+
+    fn requirements(&self) -> &[&dyn Requirement] {
+        &[]
+    }
+}
+
+/// The choices the Regulation Report's parameter takes in `reports`.
+fn choices(reports: &Reports) -> Vec<String> {
+    let Some(Data::Quest(Some(probe))) = reports.named("Regulation").map(Report::data) else {
+        panic!("the Regulation Report probes");
+    };
+    let (_, choices) = probe.parameter().expect("a parameter");
+    choices.into_iter().map(str::to_string).collect()
+}
+
+#[test]
+fn a_regulation_a_module_adds_is_the_regulation_reports_last_choice_once() {
+    let mut reports = Reports::standard();
+    reports.regulate(Box::new(Sample)).expect("taken");
+    reports.regulate(Box::new(Regulated)).expect("taken");
+    let taken = choices(&reports);
+    assert_eq!(taken, ["Sample", "Regulated"]);
+    let refused = reports
+        .regulate(Box::new(Regulated))
+        .expect_err("one name once");
+    assert!(refused.contains("'Regulated'"), "{refused}");
+    assert_eq!(choices(&reports).len(), taken.len(), "nothing added");
+    let none = Reports::default()
+        .regulate(Box::new(Regulated))
+        .expect_err("no Regulation Report");
+    assert!(none.contains("no Regulation Report"), "{none}");
 }
 
 #[test]

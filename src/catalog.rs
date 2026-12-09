@@ -8,13 +8,14 @@
 //! Which a Report is follows from what it holds, its [`Data`]: nothing
 //! declares a kind of its own and nothing reads one from a name. Xmip's own
 //! are [`Reports::standard`], and a module adds a Report or a Quest with
-//! [`Reports::with`]. A Report not built yet is listed and says so.
+//! [`Reports::with`], and a regulation the Regulation Report takes with
+//! [`Reports::regulate`]. A Report not built yet is listed and says so.
 
 use abi::operate::{audit, dead_message, report};
 use serde_json::Value;
 
 use crate::quest::Installation;
-use crate::regulation::RegulationReport;
+use crate::regulation::{Regulation, RegulationReport};
 
 /// What a Report presents: Xmip's own fixed answer, so a closed set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -252,10 +253,26 @@ const QUESTS: [Own; 4] = [
     },
 ];
 
+/// One Report the list holds: the Regulation Report apart from every
+/// other, so a regulation a module adds reaches its choices.
+enum Held {
+    Report(Box<dyn Report>),
+    Regulation(RegulationReport),
+}
+
+impl Held {
+    fn report(&self) -> &dyn Report {
+        match self {
+            Self::Report(report) => report.as_ref(),
+            Self::Regulation(regulation) => regulation,
+        }
+    }
+}
+
 /// Every Report: Xmip's own and every one a module adds.
 #[derive(Default)]
 pub struct Reports {
-    held: Vec<Box<dyn Report>>,
+    held: Vec<Held>,
 }
 
 impl Reports {
@@ -263,9 +280,9 @@ impl Reports {
     /// other Quests.
     #[must_use]
     pub fn standard() -> Self {
-        let own = |own: &Own| Box::new(*own) as Box<dyn Report>;
-        let mut held: Vec<Box<dyn Report>> = QUICK.iter().map(own).collect();
-        held.push(Box::new(RegulationReport::default()));
+        let own = |own: &Own| Held::Report(Box::new(*own));
+        let mut held: Vec<Held> = QUICK.iter().map(own).collect();
+        held.push(Held::Regulation(RegulationReport::default()));
         held.extend(QUESTS.iter().map(own));
         Self { held }
     }
@@ -291,8 +308,29 @@ impl Reports {
                 report.name()
             ));
         }
-        self.held.push(report);
+        self.held.push(Held::Report(report));
         Ok(())
+    }
+
+    /// Add `regulation` to the Regulation Report's choices, after every one
+    /// it takes: how a regulation in a module of its own reaches every
+    /// surface (ADR-0072, amendment 2026-12-09).
+    ///
+    /// # Errors
+    /// Where the list holds no Regulation Report, or it takes a regulation
+    /// of that name already, saying so; nothing is added.
+    pub fn regulate(&mut self, regulation: Box<dyn Regulation>) -> Result<(), String> {
+        let report = self.held.iter_mut().find_map(|held| match held {
+            Held::Regulation(report) => Some(report),
+            Held::Report(_) => None,
+        });
+        match report {
+            Some(report) => report.hold(regulation),
+            None => Err(format!(
+                "no Regulation Report is listed to take '{}'",
+                regulation.name()
+            )),
+        }
     }
 
     /// The Report named `name`, where one is held.
@@ -303,7 +341,7 @@ impl Reports {
 
     /// Every Report, in the order the list shows them.
     pub fn iter(&self) -> impl Iterator<Item = &dyn Report> {
-        self.held.iter().map(AsRef::as_ref)
+        self.held.iter().map(Held::report)
     }
 }
 

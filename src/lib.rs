@@ -4,30 +4,27 @@
 //! A [`ReportRecord`] is a typed record a [`ReportDataSink`] receives. A
 //! [`quest::Quest`] probes an [`quest::Installation`] for data a Report
 //! presents; the first is the Regulation Quest ([`regulation`]), its
-//! regulation a parameter: GDPR ([`gdpr`]), PDL ([`pdl`]), the CLOUD Act
-//! ([`cloud_act`]), e-Evidence ([`e_evidence`]), the Data Act
-//! ([`data_act`]) and the AI Act ([`ai_act`]). Requirements more than one
-//! regulation asks are probed once: [`exposure`], [`encryption_in_transit`]
-//! and [`unavailable`], reading what is kept where from [`kept`]. Every Report
-//! is in one list, [`catalog::Reports`], each saying whether it presents
-//! data that already exists or what a Quest probes first, and [`answer`]
-//! answers the list and one Report opened as `xmip_operate.h` section 25
-//! says (ADR-0072, amendment 2026-11-10).
+//! regulation a parameter. Each regulation is a module of its own,
+//! xmip-core-report-gdpr and its siblings, and this crate names none of
+//! them: whoever composes hands each in (ADR-0072, amendment 2026-12-09).
+//! What every regulation module reads is here: the wire
+//! ([`encryption_in_transit`]), what is kept where ([`kept`]), who holds a
+//! role ([`granted`]) and what Xmip cannot support yet ([`unavailable`]);
+//! the `test-support` feature lends every regulation module the
+//! installation a test composes and the rule its words are held to
+//! (`fixture`). Every Report is in one list, [`catalog::Reports`], each
+//! saying whether it presents data that already exists or what a Quest
+//! probes first, and [`answer`] answers the list and one Report opened as
+//! `xmip_operate.h` section 25 says (ADR-0072, amendment 2026-11-10).
 
-pub mod ai_act;
 pub mod answer;
 pub mod catalog;
-pub mod cloud_act;
-pub mod data_act;
-pub mod e_evidence;
 pub mod encryption_in_transit;
-pub mod exposure;
 pub mod finding;
-#[cfg(test)]
-mod fixture;
-pub mod gdpr;
+#[cfg(any(test, feature = "test-support"))]
+pub mod fixture;
+pub mod granted;
 pub mod kept;
-pub mod pdl;
 pub mod quest;
 pub mod regulation;
 pub mod unavailable;

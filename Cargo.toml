@@ -19,4 +19,12 @@ abi = { workspace = true }
 # only (ADR-0031 clause 2).
 serde_json = "1"
 
+[features]
+# `fixture`: the installation a test composes and the rule every
+# regulation's words are held to, which each regulation module's tests
+# take from here (ADR-0072, amendment 2026-12-09). Test support, which only
+# a dev-dependency turns on: it keeps a test's helper out of a program's
+# build.
+test-support = []
+
 [lints]

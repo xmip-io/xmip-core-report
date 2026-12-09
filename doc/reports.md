@@ -94,10 +94,17 @@ It presents what the Regulation Quest probes: the first Quest, and the
 seam every later one uses (ADR-0072). One Quest, the regulation its
 parameter — the General Data Protection Regulation (GDPR), PDL (Sweden's
 Patient Data Act), the CLOUD Act, e-Evidence, the Data Act's Chapter VII
-and the Artificial Intelligence Act, in that order on every surface
-(ADR-0072, amendment 2026-12-08), the second Network and Information
-Security Directive (NIS2) to follow — and a module may add one. For each
-of the regulation's
+and the Artificial Intelligence Act (ADR-0072, amendment 2026-12-08); the
+foreign laws that reach what a provider holds, FISA 702, FISA, Executive
+Order 12333, National Security Letters, the Investigatory Powers Act, the
+National Intelligence Law, the Yarovaya Law, the Assistance and Access Act
+and the IT Act; then the second Network and Information Security
+Directive (NIS2), the Digital Operational Resilience Act (DORA), eIDAS,
+the European Health Data Space (EHDS), EU classified information (EUCI),
+Säkerhetsskyddslagen, KSF and Bokföringslagen (amendment 2026-12-09), in
+that order on every surface. Each is a module of its own,
+`xmip-core-report-<name>` under this folder, which `xmip-core-operate`
+composes, and any module may add one. For each of the regulation's
 requirements the Quest probes for the evidence or the gap, or that it does
 not apply, and for the actions that close a gap; the operator applies an
 action, the Quest never does. The Report presents evidence and gaps and
@@ -129,11 +136,22 @@ and which carry its output, as gaps not yet available, and the deployer's
 literacy, oversight, monitoring and logs as gaps closed outside Xmip. The
 CLOUD Act, e-Evidence and the Data Act's Article 32 put their duties on
 providers, so the Quest probes an installation's exposure to them with four
-requirements written once (`exposure.rs`), each regulation citing them its
-own way: where what Xmip keeps is kept, who holds the keys, where Messages
-are sent, and nothing sent unasked — the last evidence behind a record,
-`ADR-0045`, rather than a setting. ADR-0072's amendment of 2026-12-08
-tables each. The runtime's
+requirements written once (`xmip-core-report-exposure`), each regulation
+citing them its own way: where what Xmip keeps is kept, who holds the keys,
+where Messages are sent, and nothing sent unasked — the last evidence
+behind a record, `ADR-0045`, rather than a setting. ADR-0072's amendment of
+2026-12-08 tables each.
+
+**The seventeen of 2026-12-09.** The nine foreign laws probe the same
+exposure, and encryption in transit where they reach a wire. NIS2, DORA,
+EHDS, EUCI, Säkerhetsskyddslagen and KSF share the safeguards of
+`xmip-core-report-safeguard` — unique identities and access by role as
+evidence, the audit as evidence behind `[audit] storage`, multifactor
+authentication, retention, backup, approved cryptography and security
+updates as gaps — beside duties closed outside Xmip. eIDAS shows each
+Location's signing, sealing and validation as a gap not yet declarable;
+Bokföringslagen shows where accounting records are kept, and for how long,
+as gaps. ADR-0072's amendment of 2026-12-09 tables each. The runtime's
 library opens it through `xmip_report_v1` (`xmip_operate.h` section 25)
 over a configuration file it composes the installation from, refusing a
 Report that cannot be opened before the file is read and a table whose

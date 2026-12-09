@@ -6,6 +6,13 @@ use crate::finding::{Action, Finding};
 use crate::quest::Installation;
 use crate::regulation::Requirement;
 
+/// What closes every requirement that needs the person a Message concerns,
+/// PDL's and the EHDS's among them: which Streams carry patient data, and
+/// which field names the patient, can be declared on no Stream yet (open
+/// problem 452).
+pub const PATIENT_UNDECLARED: &str = "Declaring which Streams carry patient data, and the field \
+                                      that names the patient, is not yet available in Xmip.";
+
 /// A requirement Xmip cannot support yet: always a gap, its one action
 /// saying so.
 pub struct Unavailable {

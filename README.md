@@ -26,18 +26,23 @@ which a module adds its own `Regulation`. Each requirement cites its
 article and is found as evidence, a gap or not applicable, with the
 Locations, Streams, settings and records behind it and the actions that
 close a gap, which the operator applies. It never judges whether an
-installation meets a regulation. Xmip's own are GDPR (the General Data
-Protection Regulation), `gdpr.rs`, the first; PDL, `pdl.rs`; the CLOUD
-Act, `cloud_act.rs`; e-Evidence, `e_evidence.rs`; the Data Act's Chapter
-VII, `data_act.rs`; and the AI Act, `ai_act.rs` (ADR-0072, amendment
-2026-12-08). What more than one asks is probed once: the four exposure
-requirements the CLOUD Act, e-Evidence and the Data Act cite
-(`exposure.rs`), encryption in transit (`encryption_in_transit.rs`), where
-each data domain is kept (`kept.rs`), and a requirement not yet available
-(`unavailable.rs`).
+installation meets a regulation.
+
+This crate names no regulation: each is a module of its own,
+`xmip-core-report-gdpr` and its siblings under this folder, and
+`xmip-core-operate` composes the twenty-three every surface offers,
+handing each to the runtime (ADR-0072, amendment 2026-12-09). What more
+than one regulation asks is probed once here: encryption in transit
+(`encryption_in_transit.rs`), where each data domain is kept (`kept.rs`),
+who holds a role (`granted.rs`) and a requirement not yet available
+(`unavailable.rs`); the four exposure requirements are
+`xmip-core-report-exposure`'s, and the safeguards several ask alike
+`xmip-core-report-safeguard`'s. `fixture.rs`, behind the `test-support`
+feature, composes an installation for any module's tests and holds every
+regulation to its words.
 
 ```rust
-let regulations = Regulations::standard();
+let regulations = Regulations::default().with(Gdpr)?;
 let probed = RegulationQuest::of(&regulations, "GDPR")?.probe(&installation);
 let tally = probed.tally();                      // the regulation
 for row in probed.rows() { /* name, citation, state */ }  // its requirements
