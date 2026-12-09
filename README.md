@@ -33,8 +33,9 @@ VII, `data_act.rs`; and the AI Act, `ai_act.rs` (ADR-0072, amendment
 2026-12-08). What more than one asks is probed once: the four exposure
 requirements the CLOUD Act, e-Evidence and the Data Act cite
 (`exposure.rs`), encryption in transit (`encryption_in_transit.rs`), where
-each data domain is kept (`kept.rs`), and a requirement not yet available
-(`unavailable.rs`).
+each data domain is kept (`kept.rs`), and a requirement Xmip does not close
+itself, whose action says what closes it outside Xmip today (`outside.rs`;
+ADR-0072, amendment 2026-12-09).
 
 ```rust
 let regulations = Regulations::standard();
@@ -47,43 +48,78 @@ let one = probed.requirement("Encryption at rest");       // one requirement
 ## Every Report in one list
 
 `Reports` (`catalog.rs`) is the list (ADR-0072, amendment 2026-11-10),
-Xmip's own in `Reports::standard()` and a module's added with
-`Reports::with`; a `Report` has a name, what it covers, and its `Data`. Its
-kind follows from that data and nothing else:
+composed above the Reports by whatever lists them — Xmip's own by
+xmip-core-operate (`src/reports.rs`), which carries it into the runtime's
+list — and a module's added with `Reports::with`; a `Report` has a name,
+what it covers, and its `Data`, and `Listed` declares one by those three
+alone. `Reports::default()` holds none. Each Report built is a module of
+its own beneath this one (ADR-0072, amendment 2026-12-09), and this module
+depends on none of them. Its kind follows from that data and nothing else:
 
 - `Data::Existing` presents data that already exists — `Kind::ExistingData`,
   shown *Report* — named by the `xmip_operate.h` entrypoint of the reader
   that presents it.
+- `Data::Read` presents data that already exists and no view presents —
+  `Kind::ExistingData` too — through a `Probe` that reads it, which section
+  25 opens itself (ADR-0072, amendment 2026-12-09): the Parties Report
+  ([xmip-core-report-parties](parties/README.md)), each Party a node
+  recognizes, how it reaches it and its identities; the Expiring
+  certificates and secrets Report
+  ([xmip-core-report-expiring](expiring/README.md)), each certificate the
+  node presents with its standing, handed in through
+  `Installation::certificates` as a `HeldCertificate`, and each secret it
+  names; and, of what the running node publishes now
+  (`Installation::publication`, read into rows once by `published.rs`),
+  the Throughput and latency Report
+  ([xmip-core-report-throughput](throughput/README.md)), what moved
+  through each Receive Location, Subscription and Send Port and the median
+  from a document's drop to its arrival, and the Capacity Report
+  ([xmip-core-report-capacity](capacity/README.md)), what Xmip Storage
+  keeps and how fast it grows, the room left and what waits in each
+  queue. A figure a row rests on is a `Behind::Figure`.
 - `Data::Quest` presents what a Quest probes first — `Kind::Quest`, shown
   *Probing report* — through a `Probe`, a Quest as a list holds it: its
   parameter and choices, what a row of its second level is called, its
   levels, and `open`.
 
-Either holds `None` where it is not built yet, and the entry is listed and
-says *not yet available*. The Regulation Quest is listed as the Regulation
-Report, `RegulationReport`, its parameter the regulation and its row a
-requirement; the JSON it answers, its tally each state's words and count,
-is shaped in `regulation.rs` beside its Quest, the example a module's Quest
-follows.
+`Data::Existing` and `Data::Quest` hold `None` where it is not built yet,
+and the entry is listed and says *not yet available*. Every opened Report
+answers in one shape, a `Sheet` (`sheet.rs`): its title, the word its
+detail column is called, its tally — each of its states in order, one with
+none in it included — a `Line` per row, its name, detail and state, and one
+row in full with what is behind it and the actions that close it, each a
+setting to configure or what closes the gap outside Xmip. The Regulation
+Quest is listed as the Regulation Report, `RegulationReport`, its
+parameter the regulation, its row a requirement and its detail the
+citation, the example a module's Report follows.
 
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and
 for each entry what to expect — a Quest's last probe, as `LastProbes` says
 it, handed in by whoever keeps the record, or that it could not be read,
 every Report listed all the same; an opened Report says what a row is
-called. `answer::probe_of` is every refusal of an open that needs no
-installation — a name that is none, in the one sentence the list refuses
-it in too, a Report not yet available or quick, a parameter it does not
-take — so a caller refuses before it reads anything.
+called and whether it was read or probed (`Kind::done`).
+`answer::probe_of` is every refusal of an open that needs no installation —
+a name that is none, in the one sentence the list refuses it in too, a
+Report not yet available or presented by another reader, a parameter it
+does not take — so a caller refuses before it reads anything.
 
 ## On the surfaces
 
 The runtime's library (`xmip-core-runtime`, `src/report.rs`) serves the
-list through `xmip_report_v1`, composing what a Quest probes from a node's
-configuration file and recording each probe in the audit, whose last record
-of each is the time to expect. The command line, which is Rust, reads it
+list through `xmip_report_v1`, composing what a Report reads or a Quest
+probes from a node's configuration file and recording each opening in the
+audit — `report.read` or `quest.probe` — whose last probe of each Quest is
+the time to expect. The command line, which is Rust, reads it
 from the runtime itself as `xmip report`; every .NET surface reads it
 through `ReportCatalog` in `Xmip.Surface` (`xmip-core-operate`): PowerShell
 as `Get-XmipReport`, and the GUI, the web's and the desktop's alike, as the
 Reports view (`/reports`), each kind shown by a plain icon beside its name.
-Nothing composes an installation from a running node yet.
+The Throughput and latency and the Capacity Reports read what the node
+running on this computer publishes, asked at its local endpoint.
+
+## Tests
+
+Each test of this module and of each Report's module beneath it composes
+its installation with `fixture::Composed`, and this module's tests a list
+with `fixture::reports()`, both placed once here.

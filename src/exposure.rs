@@ -141,8 +141,8 @@ fn keys(installation: &dyn Installation) -> Finding {
     )
 }
 
-/// A gap per Send Location, whose destination's jurisdiction cannot be
-/// declared yet; not applicable with none.
+/// A gap per Send Location, whose destination's jurisdiction a node's
+/// configuration does not say; not applicable with none.
 fn sent(installation: &dyn Installation) -> Finding {
     let sends = Behind::located(quest::sends(installation.configuration()));
     if sends.is_empty() {
@@ -153,11 +153,12 @@ fn sent(installation: &dyn Installation) -> Finding {
     }
     Finding::gap(
         "Each Send Location sends to a destination someone runs, and under which jurisdiction \
-         that is cannot be declared yet. Xmip never reads it from an address or a name.",
+         that is a node's configuration does not say. Xmip never reads it from an address or a \
+         name.",
         sends,
-        vec![Action::not_yet(
-            "Declaring the jurisdiction of whoever runs a Send Location's destination, on the \
-             Location or its Party, is not yet available in Xmip.",
+        vec![Action::outside(
+            "Record, for each Send Location, who runs its destination and under which \
+             jurisdiction, from the agreement with that Party.",
         )],
     )
 }

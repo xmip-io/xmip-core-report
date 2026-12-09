@@ -1,0 +1,12 @@
+[submodule "parties"]
+	path = parties
+	url = https://github.com/xmip-io/xmip-core-report-parties.git
+[submodule "expiring"]
+	path = expiring
+	url = https://github.com/xmip-io/xmip-core-report-expiring.git
+[submodule "throughput"]
+	path = throughput
+	url = https://github.com/xmip-io/xmip-core-report-throughput.git
+[submodule "capacity"]
+	path = capacity
+	url = https://github.com/xmip-io/xmip-core-report-capacity.git

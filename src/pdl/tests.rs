@@ -2,7 +2,7 @@ use std::assert_matches;
 
 use crate::finding::{Action, Behind, Finding, State};
 use crate::fixture::{Composed, LOCATIONS};
-use crate::kept::NO_RETENTION_WINDOW;
+use crate::kept::RETENTION_OUTSIDE;
 use crate::quest::Wire;
 use crate::regulation::Tally;
 
@@ -17,9 +17,9 @@ fn found(composed: &Composed, name: &str) -> Finding {
         .clone()
 }
 
-fn not_yet(action: &Action) -> &str {
-    let Action::NotYetAvailable { says } = action else {
-        panic!("not yet available: {action:?}");
+fn outside(action: &Action) -> &str {
+    let Action::Outside { says } = action else {
+        panic!("done outside Xmip: {action:?}");
     };
     says
 }
@@ -61,9 +61,12 @@ fn access_by_need_names_each_role_granted_for_the_node_as_a_whole() {
         ]
     );
     let [Action::Outside { .. }, limited] = need.actions() else {
-        panic!("outside Xmip, then not yet available");
+        panic!("two actions, each outside Xmip");
     };
-    assert!(not_yet(limited).ends_with("not yet available in Xmip."));
+    assert!(
+        outside(limited).contains("nodes of their own"),
+        "{limited:?}"
+    );
     assert_eq!(
         found(&Composed::of(""), "Access granted by need").behind(),
         []
@@ -71,7 +74,7 @@ fn access_by_need_names_each_role_granted_for_the_node_as_a_whole() {
 }
 
 #[test]
-fn access_is_logged_by_the_audit_which_cannot_name_the_patient_yet() {
+fn access_is_logged_by_the_audit_which_names_no_patient() {
     let logged = found(&Composed::of(AUDITED), "Access logged");
     assert_eq!(logged.state(), State::Gap);
     assert_eq!(
@@ -81,11 +84,11 @@ fn access_is_logged_by_the_audit_which_cannot_name_the_patient_yet() {
     let [one] = logged.actions() else {
         panic!("one action");
     };
-    assert!(not_yet(one).contains("patient"), "{one:?}");
+    assert!(outside(one).contains("patient"), "{one:?}");
 }
 
 #[test]
-fn the_checks_are_the_care_providers_and_the_five_years_not_yet_said() {
+fn the_checks_and_the_five_years_are_the_care_providers() {
     let checked = found(
         &Composed::of(AUDITED),
         "Access checked systematically and repeatedly",
@@ -97,13 +100,13 @@ fn the_checks_are_the_care_providers_and_the_five_years_not_yet_said() {
         [Behind::setting("audit.storage", "sqlite")]
     );
     let [Action::Outside { .. }, window] = checked.actions() else {
-        panic!("outside Xmip, then not yet available");
+        panic!("two actions, each outside Xmip");
     };
-    assert_eq!(not_yet(window), NO_RETENTION_WINDOW);
+    assert_eq!(outside(window), RETENTION_OUTSIDE);
 }
 
 #[test]
-fn what_xmip_cannot_support_yet_is_a_gap_that_says_so() {
+fn what_a_configuration_says_nothing_of_is_a_gap_closed_outside_xmip_today() {
     let composed = Composed::of(LOCATIONS);
     for name in [
         "A patient told who accessed their data",
@@ -114,10 +117,7 @@ fn what_xmip_cannot_support_yet_is_a_gap_that_says_so() {
         let [one] = finding.actions() else {
             panic!("{name}: one action");
         };
-        assert!(
-            not_yet(one).ends_with("not yet available in Xmip."),
-            "{name}"
-        );
+        assert!(outside(one).ends_with('.'), "{name}");
     }
 }
 
@@ -137,7 +137,7 @@ fn encryption_in_transit_is_the_one_probe_cited_from_the_regulations() {
     assert_eq!(plain.state(), State::Gap);
     assert_matches!(
         plain.actions(),
-        [Action::Configure { .. }, Action::NotYetAvailable { .. }]
+        [Action::Configure { .. }, Action::Outside { .. }]
     );
     let none = found(&Composed::of(""), "Encryption in transit");
     assert_eq!(none.state(), State::NotApplicable);

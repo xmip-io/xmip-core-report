@@ -1,14 +1,46 @@
 //! An installation as a test composes it, placed once for every test of
-//! this crate: a configuration read from TOML, each Location's wire by its
-//! name, and each data domain kept as said.
+//! this crate and of each Report's module beneath it (ADR-0072, amendment
+//! 2026-12-09): a configuration read from TOML, each Location's wire by its
+//! name, each data domain kept as said, each certificate read and what the
+//! node publishes; and a list of Reports as a test composes it.
 
 use std::collections::BTreeMap;
 
+use abi::operate::audit;
 use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml};
 use xcore::settings::Applies;
 
-use crate::quest::{AtRest, Installation, Quest, Wire};
-use crate::regulation::{Probed, RegulationQuest, Regulations};
+use observe::Publication;
+
+use crate::catalog::{Data, Listed, Reports};
+use crate::quest::{AtRest, HeldCertificate, Installation, Quest, Wire};
+use crate::regulation::{Probed, RegulationQuest, RegulationReport, Regulations};
+
+/// A list as a test composes it: a Report a reader of its own presents,
+/// `Audit`; the Regulation Report a Quest probes; and one not built yet,
+/// `Firewall`, in that order. Xmip's own list is composed above the
+/// Reports, by the runtime.
+///
+/// # Panics
+/// Never: each is named once.
+#[must_use]
+pub fn reports() -> Reports {
+    let audit = Listed {
+        name: "Audit",
+        covers: "What every Xmip program recorded.",
+        data: Data::Existing(Some(audit::AUDIT_READ_ENTRYPOINT)),
+    };
+    let firewall = Listed {
+        name: "Firewall",
+        covers: "Every port and path a node opens or reaches.",
+        data: Data::Quest(None),
+    };
+    Reports::default()
+        .with(Box::new(audit))
+        .and_then(|reports| reports.with(Box::new(RegulationReport::default())))
+        .and_then(|reports| reports.with(Box::new(firewall)))
+        .expect("each is named once")
+}
 
 /// The `[service]` every test's configuration opens with: node `d`.
 pub const HEAD: &str = "[service]\nname = \"n\"\ncluster_name = \"c\"\nnode_name = \"d\"\n";
@@ -17,22 +49,42 @@ pub const HEAD: &str = "[service]\nname = \"n\"\ncluster_name = \"c\"\nnode_name
 pub const LOCATIONS: &str = "[[receive_locations]]\nname = \"in\"\naddress = \"https://h/in\"\n\
                              [[send_locations]]\nname = \"out\"\naddress = \"sftp://h/out\"\n";
 
-/// The installation: every wire undeclared and every domain sealed unless
-/// said otherwise.
+/// The installation: every wire undeclared, every domain sealed, no
+/// certificate read and the node not running unless said otherwise.
 pub struct Composed {
     configuration: XmipConfigurationDocument,
     wires: BTreeMap<&'static str, Wire>,
     at_rest: BTreeMap<&'static str, AtRest>,
+    certificates: Vec<HeldCertificate>,
+    publication: Option<Publication>,
 }
 
 impl Composed {
     /// The node `d` with `tables` after its `[service]`.
+    ///
+    /// # Panics
+    /// Where the configuration does not read: a test's mistake.
+    #[must_use]
     pub fn of(tables: &str) -> Self {
         Self {
             configuration: parse_toml(&format!("{HEAD}{tables}")).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
+            certificates: Vec::new(),
+            publication: None,
         }
+    }
+
+    /// The node running, publishing `publication`.
+    pub fn publishing(mut self, publication: Publication) -> Self {
+        self.publication = Some(publication);
+        self
+    }
+
+    /// The certificate `held` read, after those read before it.
+    pub fn holding(mut self, held: HeldCertificate) -> Self {
+        self.certificates.push(held);
+        self
     }
 
     /// The Location `name`'s wire declared `wire`.
@@ -75,5 +127,15 @@ impl Installation for Composed {
 
     fn at_rest(&self, domain: &str) -> AtRest {
         self.at_rest.get(domain).copied().unwrap_or(AtRest::Sealed)
+    }
+
+    fn certificates(&self) -> Vec<HeldCertificate> {
+        self.certificates.clone()
+    }
+
+    fn publication(&self) -> Result<Publication, String> {
+        self.publication
+            .clone()
+            .ok_or_else(|| "node d does not answer here".to_string())
     }
 }

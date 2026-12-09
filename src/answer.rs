@@ -3,9 +3,10 @@
 //! (ADR-0031 clause 2), shaped here once for every surface, as the audit's
 //! page is shaped in the audit capability. A surface shows the words it is
 //! given — a kind's name and meaning, what to expect of an entry, a state,
-//! what a row is called — and keeps no list of its own. What a Quest found
-//! is its own to shape (the Regulation Report's is in `regulation.rs`); this
-//! adds what every opened Report says.
+//! what a row and its detail are called, what opening it did — and keeps no
+//! list of its own. What a Report found it shapes as a `sheet::Sheet`, the
+//! Regulation Report's in `regulation.rs`; this adds what every opened
+//! Report says.
 
 use std::time::{Duration, Instant};
 
@@ -79,15 +80,19 @@ fn entry(report: &dyn Report, last: &dyn LastProbes) -> Value {
         "name": report.name(), "covers": report.covers(), "kind": data.kind().number(),
         "available": data.available(),
     });
+    if let Some(probe) = data.opened() {
+        if let Some((name, choices)) = probe.parameter() {
+            said["parameter"] = json!({ "name": name, "choices": choices });
+        }
+        said["row"] = json!(probe.row());
+        said["levels"] = json!(probe.levels());
+    }
     match data {
         Data::Existing(Some(reader)) => said["read_by"] = json!(reader),
         Data::Existing(None) | Data::Quest(None) => said["expect"] = json!(NOT_YET),
-        Data::Quest(Some(probe)) => {
-            if let Some((name, choices)) = probe.parameter() {
-                said["parameter"] = json!({ "name": name, "choices": choices });
-            }
-            said["row"] = json!(probe.row());
-            said["levels"] = json!(probe.levels());
+        // Quick, so nothing to expect: it is read in what reading takes.
+        Data::Read(_) => {}
+        Data::Quest(Some(_)) => {
             said["expect"] = json!(if last.unread().is_some() {
                 UNREAD
             } else {
@@ -112,26 +117,27 @@ fn expected(took: u64) -> String {
     }
 }
 
-/// The Quest that probes for the Report named `report`, given `parameter`:
-/// everything opening it asks that needs no installation, so a caller asks
-/// it before it reads one.
+/// What opens the Report named `report`, given `parameter` — a Report it
+/// reads, or its Quest — with its kind: everything opening it asks that
+/// needs no installation, so a caller asks it before it reads one.
 ///
 /// # Errors
 /// One sentence opening REFUSED: no Report is named so, naming those there
-/// are; it is not yet available; it is quick, naming the reader that
-/// presents it; `parameter` is missing, or none of its choices, or given to
-/// a Report that takes none.
+/// are; it is not yet available; another reader presents it, naming that
+/// reader; `parameter` is missing, or none of its choices, or given to a
+/// Report that takes none.
 pub fn probe_of<'r>(
     reports: &'r Reports,
     report: &str,
     parameter: Option<&str>,
-) -> Result<&'r dyn Probe, String> {
-    let probe = match held(reports, report)?.data() {
-        Data::Quest(Some(probe)) => probe,
+) -> Result<(Kind, &'r dyn Probe), String> {
+    let data = held(reports, report)?.data();
+    let probe = match data {
+        Data::Read(probe) | Data::Quest(Some(probe)) => probe,
         Data::Existing(Some(reader)) => {
             return Err(refused(&format!(
                 "the {report} Report presents data that already exists, which {reader} reads; \
-                 no Quest probes for it"
+                 it is opened there"
             )));
         }
         Data::Existing(None) | Data::Quest(None) => {
@@ -149,14 +155,15 @@ pub fn probe_of<'r>(
         (None, Some(given)) => Err(refused(&format!(
             "the {report} Report takes no parameter, and was given '{given}'"
         ))),
-        _ => Ok(probe),
+        _ => Ok((data.kind(), probe)),
     }
 }
 
-/// The Report named `report` opened: its Quest ([`probe_of`]) probes
-/// `installation` for the choice `parameter`, and answers its first two
-/// levels and, for the row named `row`, its third; with what a row is
-/// called and how long the probe took.
+/// The Report named `report` opened: what opens it ([`probe_of`]) reads or
+/// probes `installation` for the choice `parameter`, and answers its first
+/// two levels and, for the row named `row`, its third; with what a row is
+/// called, what was done — `read` or `probed`, its kind's word — and how
+/// long it took.
 ///
 /// # Errors
 /// As [`probe_of`] refuses; and where `row` is none of its rows, in one
@@ -168,7 +175,7 @@ pub fn opened(
     row: Option<&str>,
     installation: &dyn Installation,
 ) -> Result<(String, Duration), String> {
-    let probe = probe_of(reports, report, parameter)?;
+    let (kind, probe) = probe_of(reports, report, parameter)?;
     let started = Instant::now();
     let found = probe
         .open(installation, parameter, row)
@@ -178,6 +185,7 @@ pub fn opened(
         "report": report,
         "node": installation.configuration().service.node_name,
         "row": probe.row(),
+        "done": kind.done(),
         "took_ms": milliseconds(took),
     });
     if let Some(parameter) = parameter {
