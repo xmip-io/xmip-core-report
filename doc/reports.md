@@ -13,7 +13,8 @@ icon and a Probing report icon, not the text*; ADR-0072, amendments
 2026-11-10 and 2026-11-12):
 
 - **Report** — it presents data that already exists: what Xmip keeps, read
-  as it is.
+  as it is, at the view that presents it or by the runtime itself where no
+  view does (ADR-0072, amendment 2026-12-09).
 - **Probing report** — it presents what a Quest probes first. Its entry shows
   how long its last probe took, as the time to expect, or that it has not
   been probed yet.
@@ -116,8 +117,9 @@ It reads at three levels (the owner, 2026-11-08):
 node's configuration says today — encryption at rest from the data domains
 and `[store]`, encryption on each Receive and Send Location's wire as its
 technology declares it, and the audit — and shows each requirement Xmip
-cannot support yet as a gap whose action is *not yet available in Xmip*:
-how long data is kept (a node reads no retention window), erasure and
+does not close itself as a gap whose action says what closes it outside
+Xmip today (ADR-0072, amendment 2026-12-09): how long data is kept (a node
+reads no retention window), erasure and
 finding one data subject's data, masking personal data in logs and traces,
 declaring the flows that carry personal data, and transfers outside the
 European Union. ADR-0072 lists the nine with their articles.
@@ -125,8 +127,8 @@ European Union. ADR-0072 lists the nine with their articles.
 **The other five.** PDL probes who holds a role on the node, the audit and
 the wire, and shows patient-level logging, the five years and multifactor
 authentication as gaps; the AI Act shows which flows reach an AI system,
-and which carry its output, as gaps not yet available, and the deployer's
-literacy, oversight, monitoring and logs as gaps closed outside Xmip. The
+and which carry its output, and the deployer's literacy, oversight,
+monitoring and logs, as gaps closed outside Xmip. The
 CLOUD Act, e-Evidence and the Data Act's Article 32 put their duties on
 providers, so the Quest probes an installation's exposure to them with four
 requirements written once (`exposure.rs`), each regulation citing them its
@@ -140,7 +142,10 @@ Report that cannot be opened before the file is read and a table whose
 storage names none its database is kept on as a node starting is refused;
 no transport declares its wire yet, so every Location is a gap (ADR-0072
 Open 1). Its answer holds the tally as each state's words and count and
-says what a row is called, so no surface keeps either. The
+says what a row and its detail are called, so no surface keeps either.
+Every Report the runtime opens answers in that one shape, the tally, a row
+per item with its detail and one row in full, and says whether it was read
+or probed (ADR-0072, amendment 2026-12-09). The
 command line opens it as `xmip report Regulation --configuration <path>
 --parameter GDPR [--row <requirement>]`, a name holding a space quoted
 (`--parameter 'CLOUD Act'`), and PowerShell as `Get-XmipReport
@@ -150,5 +155,6 @@ sliced for; both list every Report as `xmip report` and `Get-XmipReport`.
 The GUI's Reports view lists every Report at `/reports` and opens this one
 at `/reports?report=Regulation`, then `&parameter=GDPR`, then
 `&row=<requirement>`; the desktop probes the `cluster.xmip` it edits, on
-the node its `gui.toml` configures or the one `&node=` names, and the web
-host, which edits none, says where its Quest probes.
+the node its `gui.toml` configures or the one `&node=` names, a web host
+the one its `gui.toml` names as `ClusterConfiguration`, and a web host that
+names none says where its Quest probes.

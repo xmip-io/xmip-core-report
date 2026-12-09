@@ -62,9 +62,10 @@ impl Requirement for EncryptionInTransit {
             );
         }
         if !undeclared.is_empty() {
-            actions.push(Action::not_yet(format!(
-                "Probing the wire of {}: its technology declares nothing of it, and that \
-                 declaration is not yet available in Xmip.",
+            actions.push(Action::outside(format!(
+                "Check that {} reach their far ends encrypted, TLS on the address or a tunnel \
+                 such as WireGuard between the machines, and keep the evidence: their \
+                 technologies declare nothing of their wire.",
                 undeclared.join(", ")
             )));
         }

@@ -6,9 +6,12 @@
 //! Xmip already keeps — the audit, the Dead Message Queue, what the nodes
 //! measured — is quick; one of what a Quest probes first takes longer.
 //! Which a Report is follows from what it holds, its [`Data`]: nothing
-//! declares a kind of its own and nothing reads one from a name. Xmip's own
-//! are [`Reports::standard`], and a module adds a Report or a Quest with
-//! [`Reports::with`]. A Report not built yet is listed and says so.
+//! declares a kind of its own and nothing reads one from a name. A quick
+//! Report is presented by a reader of its own, or read and answered by
+//! section 25's open as a Quest's is, its [`Probe`] reading what exists and
+//! probing nothing (amendment 2026-12-09). Xmip's own are
+//! [`Reports::standard`], and a module adds a Report or a Quest with
+//! [`Reports::with`]. A Report not built is listed and says so.
 
 use abi::operate::{audit, dead_message, report};
 use serde_json::Value;
@@ -65,6 +68,16 @@ impl Kind {
             Self::Quest => "Presents what a Quest probes first",
         }
     }
+
+    /// What opening one does, as an opened Report says it was done:
+    /// `read in 2 ms`, `probed in 4 ms`.
+    #[must_use]
+    pub const fn done(self) -> &'static str {
+        match self {
+            Self::ExistingData => "read",
+            Self::Quest => "probed",
+        }
+    }
 }
 
 /// A Report: its name, what it covers, and what it holds.
@@ -85,33 +98,52 @@ pub trait Report: Send + Sync {
 pub enum Data<'r> {
     /// Data that already exists, presented by the reader whose
     /// `xmip_operate.h` entrypoint this names: `xmip_audit_read_v1`. `None`
-    /// where no reader presents it yet.
+    /// where no reader presents it.
     Existing(Option<&'r str>),
-    /// What a Quest probes. `None` where no Quest probes it yet.
+    /// Data that already exists, read and answered by section 25's open:
+    /// what `Probe` reads it probes nothing, and a surface opens it as it
+    /// opens a Quest's (ADR-0072, amendment 2026-12-09).
+    Read(&'r dyn Probe),
+    /// What a Quest probes. `None` where no Quest probes it.
     Quest(Option<&'r dyn Probe>),
 }
 
-impl Data<'_> {
+impl<'r> Data<'r> {
     /// The kind it makes its Report.
     #[must_use]
     pub const fn kind(&self) -> Kind {
         match self {
-            Self::Existing(_) => Kind::ExistingData,
+            Self::Existing(_) | Self::Read(_) => Kind::ExistingData,
             Self::Quest(_) => Kind::Quest,
         }
     }
 
-    /// Whether its Report can be opened: a reader presents it, or a Quest
-    /// probes it.
+    /// Whether its Report can be opened: a reader presents it, section 25
+    /// reads it, or a Quest probes it.
     #[must_use]
     pub const fn available(&self) -> bool {
-        matches!(self, Self::Existing(Some(_)) | Self::Quest(Some(_)))
+        matches!(
+            self,
+            Self::Existing(Some(_)) | Self::Read(_) | Self::Quest(Some(_))
+        )
+    }
+
+    /// What section 25's open answers it with, where it opens it: a
+    /// Report it reads, or a Quest's.
+    #[must_use]
+    pub const fn opened(&self) -> Option<&'r dyn Probe> {
+        match self {
+            Self::Read(probe) | Self::Quest(Some(probe)) => Some(*probe),
+            Self::Existing(_) | Self::Quest(None) => None,
+        }
     }
 }
 
-/// A Quest as the list holds it and a surface opens it: whatever it finds,
-/// answered at the level a surface asks for. A Quest's own `Found` differs
-/// from one Quest to the next, so the list holds this in its place.
+/// A Report section 25 opens, as the list holds it and a surface opens it:
+/// a Quest probing, or a Report reading data that already exists; whatever
+/// it finds, answered at the level a surface asks for, as a
+/// [`crate::sheet::Sheet`] answers. A Quest's own `Found` differs from one
+/// Quest to the next, so the list holds this in its place.
 pub trait Probe: Send + Sync {
     /// What its parameter is called and the choices it takes —
     /// `("regulation", ["GDPR"])` — or none where it takes none.
@@ -123,13 +155,14 @@ pub trait Probe: Send + Sync {
     /// Its levels, the first first.
     fn levels(&self) -> &[&str];
 
-    /// Probe `installation` for the choice `parameter`, answering the first
+    /// Open `installation` for the choice `parameter`, answering the first
     /// two levels, and the third for the row named `row` where one is: a
     /// JSON object, which a surface shows member by member where it holds
-    /// the members `xmip_operate.h` section 25 names — a `title`, a `tally`
-    /// of `{"state","count"}`, `rows` and one `requirement` — and passes on
-    /// whole. [`crate::answer::probe_of`] has held `parameter` to its
-    /// choices.
+    /// the members `xmip_operate.h` section 25 names — a `title`, what a
+    /// row's `detail` is called, a `tally` of `{"state","count"}`, `rows`
+    /// and one row in `full` — and passes on whole; a
+    /// [`crate::sheet::Sheet`] answers them all. [`crate::answer::probe_of`]
+    /// has held `parameter` to its choices.
     ///
     /// # Errors
     /// A choice or a row that is none, in a sentence naming those there

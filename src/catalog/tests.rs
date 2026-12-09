@@ -1,6 +1,7 @@
 use abi::operate::{audit, dead_message};
 
 use crate::catalog::{Data, Kind, Report, Reports};
+use crate::regulation::RegulationReport;
 
 /// A Report a module adds, holding what the test gives it.
 struct Added {
@@ -65,6 +66,22 @@ fn the_kind_follows_from_what_a_report_holds() {
     assert_eq!(existing.data().kind(), Kind::ExistingData);
     assert!(existing.data().available());
     assert!(!Data::Existing(None).available());
+    assert!(
+        existing.data().opened().is_none(),
+        "its own reader opens it"
+    );
+    let regulation = RegulationReport::default();
+    let read = Data::Read(&regulation);
+    assert_eq!(read.kind(), Kind::ExistingData);
+    assert!(
+        read.available() && read.opened().is_some(),
+        "section 25 reads it"
+    );
+    assert!(Data::Quest(None).opened().is_none());
+    assert_eq!(
+        (Kind::ExistingData.done(), Kind::Quest.done()),
+        ("read", "probed")
+    );
     assert_eq!(Kind::Quest.word(), "quest");
     assert_eq!(Kind::ExistingData.name(), "Report");
     assert_eq!(Kind::Quest.name(), "Probing report");
