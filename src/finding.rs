@@ -99,7 +99,9 @@ impl Behind {
 }
 
 /// An action that closes a gap. The operator applies it; a Quest never
-/// does.
+/// does. Its kind is one of `action::ActionKind`'s, the one closed model
+/// every action is (ADR-0072 clause 5, folded into ADR-0052's amendment of
+/// 2026-12-09): never an act, since a Report only finds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     /// A change to the node's configuration: the setting, and what to make
@@ -113,6 +115,15 @@ pub enum Action {
 }
 
 impl Action {
+    /// Its kind, as every action's is said.
+    #[must_use]
+    pub const fn kind(&self) -> action::ActionKind {
+        match self {
+            Self::Configure { .. } => action::ActionKind::Configure,
+            Self::Outside { .. } => action::ActionKind::Outside,
+        }
+    }
+
     /// Something done outside Xmip, saying what.
     #[must_use]
     pub fn outside(says: impl Into<String>) -> Self {
