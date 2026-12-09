@@ -23,6 +23,11 @@ serde_json = "1"
 # Quest presents (ADR-0072, amendments 2026-12-08 and 2026-12-09).
 # xfirewall, because the Firewall Quest is this crate's module `firewall`.
 xfirewall = { workspace = true }
+# The proxy settings a cluster's environment declares beside its file and
+# each node's own, every crossing judged within them, reach or accept, and
+# probed through its proxy, which the Proxy Quest presents (ADR-0078).
+# xproxy, because the Proxy Quest is this crate's module `proxy`.
+xproxy = { workspace = true }
 # What the nodes attempted across the firewall, as they publish it, set
 # beside the crossings the cluster's file declares (ADR-0072, amendment
 # 2026-12-08).

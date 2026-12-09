@@ -11,7 +11,9 @@
 //! and [`unavailable`], reading what is kept where from [`kept`]. The second
 //! is the Firewall Quest ([`firewall`]): every crossing the cluster's nodes
 //! make, open or closed, beside what Xmip attempted across each (ADR-0072,
-//! amendment 2026-12-08). Every Report is in one list,
+//! amendment 2026-12-08); beside it the Proxy Quest ([`proxy`]): each of
+//! those crossings reached or accepted within the proxy settings, and
+//! probed through its proxy (ADR-0078). Every Report is in one list,
 //! [`catalog::Reports`], each saying whether it presents data that already
 //! exists or what a Quest probes first, and [`answer`] answers the list and
 //! one Report opened as `xmip_operate.h` section 25 says (ADR-0072,
@@ -32,6 +34,7 @@ mod fixture;
 pub mod gdpr;
 pub mod kept;
 pub mod pdl;
+pub mod proxy;
 pub mod quest;
 pub mod regulation;
 pub mod unavailable;
@@ -39,6 +42,7 @@ pub mod unavailable;
 pub use catalog::{Data, Kind, LastProbes, Probe, Report, Reports};
 pub use finding::{Action, Behind, Finding, State};
 pub use firewall::{FirewallQuest, FirewallReport};
+pub use proxy::{ProxyQuest, ProxyReport};
 pub use quest::{AtRest, Installation, Quest, Wire};
 pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,

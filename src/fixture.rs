@@ -2,13 +2,17 @@
 //! this crate: a configuration read from TOML, each Location's wire by its
 //! name, each data domain kept as said, and, sliced from a cluster's file,
 //! every crossing its nodes make, the firewall that file names and what
-//! the nodes attempted across it.
+//! the nodes attempted across it, the proxy settings beside it, each node's
+//! own `[proxy]` and what a probe through a proxy met.
 
 use std::collections::BTreeMap;
 
-use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml, slice};
+use configure::{
+    ConfiguredLocation, ProxyConfiguration, XmipConfigurationDocument, parse_toml, slice,
+};
 use xcore::settings::Applies;
 use xfirewall::{Crossing, Firewall, every_crossing};
+use xproxy::{Judged, Proxies};
 
 use crate::quest::{AtRest, Installation, Quest, Wire};
 use crate::regulation::{Probed, RegulationQuest, Regulations};
@@ -29,6 +33,9 @@ pub struct Composed {
     crossings: Vec<Crossing>,
     firewall: Option<Firewall>,
     attempted: Option<Vec<observe::Crossing>>,
+    proxies: Option<Proxies>,
+    proxied: Vec<(String, ProxyConfiguration)>,
+    met: Option<xproxy::Probed>,
 }
 
 impl Composed {
@@ -41,6 +48,9 @@ impl Composed {
             crossings: Vec::new(),
             firewall: None,
             attempted: None,
+            proxies: None,
+            proxied: Vec::new(),
+            met: None,
         }
     }
 
@@ -56,6 +66,9 @@ impl Composed {
             crossings: every_crossing(cluster, firewall.as_ref()).expect("crossed"),
             firewall,
             attempted: None,
+            proxies: None,
+            proxied: xproxy::configured(cluster).expect("each node's [proxy]"),
+            met: None,
         }
     }
 
@@ -68,6 +81,18 @@ impl Composed {
     /// What the nodes attempted, as a publication says it.
     pub fn attempted(mut self, attempted: Vec<observe::Crossing>) -> Self {
         self.attempted = Some(attempted);
+        self
+    }
+
+    /// The proxy settings the file `text` declares beside the cluster's.
+    pub fn proxies(mut self, text: &str) -> Self {
+        self.proxies = Some(Proxies::read(text).expect("the settings read"));
+        self
+    }
+
+    /// What every probe through a proxy meets: `met`.
+    pub fn met(mut self, met: xproxy::Probed) -> Self {
+        self.met = Some(met);
         self
     }
 
@@ -117,5 +142,23 @@ impl Installation for Composed {
 
     fn attempted(&self) -> Option<&[observe::Crossing]> {
         self.attempted.as_deref()
+    }
+
+    fn proxies(&self) -> Result<Option<&Proxies>, &str> {
+        Ok(self.proxies.as_ref())
+    }
+
+    fn proxied(&self) -> &[(String, ProxyConfiguration)] {
+        &self.proxied
+    }
+
+    /// What the test said a probe meets, where the crossing goes through a
+    /// proxy; never a connection.
+    fn probed_through(&self, judged: &Judged) -> xproxy::Probed {
+        match (&judged.through, &self.met) {
+            (Some(_), Some(met)) => met.clone(),
+            (Some(_), None) => xproxy::Probed::NotProbed("the test probes nothing".to_string()),
+            (None, _) => xproxy::probed(judged, None, None),
+        }
     }
 }

@@ -34,6 +34,7 @@ entry not built yet is listed and says *not yet available*. The list is
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Not yet: no reader presents them; the Topology draws them |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Yes, below |
+| Proxy | Probing report | Every crossing the cluster's nodes make, reached or accepted within the proxy settings: through a proxy, blocked, bypassing it or directly; and each probed through its proxy, the far end's certificate its own or an inspecting proxy's. | Yes, below |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
 | Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Not yet |
 | Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Not yet: decided (ADR-0072, amendment 2026-11-11) |
@@ -121,6 +122,46 @@ counted nowhere yet (open problem 454). The Reference Environment's
 firewall is
 `test/core/system-test/configuration/reference-environment-firewall.toml`
 (ADR-0028, amendment 2026-12-08).
+
+## The Proxy Report
+
+Beside the Firewall Report, over the same crossings (the owner,
+2026-12-09: *Firewall reporting is crucial. Another report adjacent to
+firewall is Proxy*; *Xmip may reach, but firewall and proxy settings make
+the rules for reach of Xmip*; *Reach or accept*; ADR-0078). Its Quest,
+`ProxyQuest` (`proxy.rs`), takes no parameter and judges every crossing
+each node of the cluster makes within the proxy settings: the
+infrastructure's, which on machines are the platform's and the
+environment's and which the file the cluster's file names in
+`[environment] proxy` stands in for, and each node's own `[proxy]` where
+IT named a proxy there (`xmip-core-proxy`). A row is a crossing — node,
+direction, protocol, port or path, other side, the proxy, who said the
+settings, its verdict and what its probe met — and comes to one verdict,
+in the order the rows are set out:
+
+- **Reach**, outbound: *blocked* by the proxy; *not through its proxy*,
+  where the node's `[proxy]` lets past what the infrastructure puts
+  through one; *bypassing* it, the entry that lets it past named;
+  *reached through* it; *reached directly*, where no setting names one.
+- **Accept**, inbound: *accepted from an untrusted proxy*, one in front of
+  the node that `[[proxy.trusted]]` does not name, so the far end is not
+  known; *accepted through* a trusted proxy; *accepted directly*. A
+  trusted proxy no crossing is accepted through is a row of its own,
+  *trusted, unused*.
+- *inside the cluster*, and *not declared* where no settings are.
+
+Each crossing through a proxy is probed through it from where the Report
+is composed: *proxy unreachable*, *tunnel refused*, *tunnel opened*, or
+*tunnel opened, certificate another's*, where the far end's certificate
+is not the Party's own, as an inspecting proxy's is, which the Report
+flags; *not probed* where no proxy is crossed. The tally counts each
+verdict, then each probe. It reads at the Firewall Report's two levels.
+The command line opens it as `xmip report Proxy --configuration <path>
+--node <node>`, PowerShell as `Get-XmipReport -Name Proxy -Configuration
+<path> -Node <node>`, and the Reports view at `/reports?report=Proxy`. The
+probe asks the proxy for the crossing's port or its protocol's own (open
+problem 478). The Reference Environment's stand-in is
+`test/core/system-test/configuration/reference-environment-proxy.toml`.
 
 ## The Security Report: identity and isolation
 

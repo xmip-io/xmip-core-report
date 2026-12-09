@@ -14,6 +14,7 @@ use abi::operate::{audit, dead_message, report};
 use serde_json::Value;
 
 use crate::firewall::FirewallReport;
+use crate::proxy::ProxyReport;
 use crate::quest::Installation;
 use crate::regulation::RegulationReport;
 
@@ -220,8 +221,8 @@ const QUICK: [Own; 6] = [
     },
 ];
 
-/// Xmip's own Reports a Quest probes for after the Regulation Report and
-/// the Firewall Report, in the order the list shows them: none built yet.
+/// Xmip's own Reports a Quest probes for after the Regulation, Firewall and
+/// Proxy Reports, in the order the list shows them: none built yet.
 /// Security takes in each identity context and the isolation rules
 /// evaluated on it (ADR-0022 clause 5); Resilience what Redundancy and Fail
 /// Over were named for; the Dependency Quest every gap per integration
@@ -254,14 +255,15 @@ pub struct Reports {
 }
 
 impl Reports {
-    /// Xmip's own: the quick ones, then the Regulation Report and the
-    /// Firewall Report, then the other Quests.
+    /// Xmip's own: the quick ones, then the Regulation Report, the Firewall
+    /// Report and the Proxy Report beside it, then the other Quests.
     #[must_use]
     pub fn standard() -> Self {
         let own = |own: &Own| Box::new(*own) as Box<dyn Report>;
         let mut held: Vec<Box<dyn Report>> = QUICK.iter().map(own).collect();
         held.push(Box::new(RegulationReport::default()));
         held.push(Box::new(FirewallReport));
+        held.push(Box::new(ProxyReport));
         held.extend(QUESTS.iter().map(own));
         Self { held }
     }

@@ -40,6 +40,7 @@ fn the_standard_list_holds_every_report_quick_first() {
             "Parties",
             "Regulation",
             "Firewall",
+            "Proxy",
             "Security",
             "Resilience",
             "Dependency",
@@ -47,7 +48,7 @@ fn the_standard_list_holds_every_report_quick_first() {
     );
     let kinds: Vec<Kind> = reports.iter().map(|held| held.data().kind()).collect();
     assert_eq!(kinds[..6], [Kind::ExistingData; 6]);
-    assert_eq!(kinds[6..], [Kind::Quest; 5]);
+    assert_eq!(kinds[6..], [Kind::Quest; 6]);
 }
 
 #[test]

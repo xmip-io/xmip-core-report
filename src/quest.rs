@@ -3,14 +3,15 @@
 //! A Report presents existing data; a Quest probes for data to present in
 //! a Report (the owner, 2026-11-07; `doc/terminology.md`, *Report and
 //! Quest*). Every Quest — the Regulation Quest first, then the Firewall,
-//! Security, Resilience and Dependency Quests (ADR-0072, amendment
-//! 2026-11-12) — is a [`Quest`], and probes an [`Installation`] handed to
+//! Proxy, Security, Resilience and Dependency Quests (ADR-0072, amendment
+//! 2026-11-12; ADR-0078) — is a [`Quest`], and probes an [`Installation`] handed to
 //! it (ADR-0068). A Quest reads what it probes and changes nothing: the
 //! actions it offers are the operator's to apply.
 
-use configure::{ConfiguredLocation, XmipConfigurationDocument};
+use configure::{ConfiguredLocation, ProxyConfiguration, XmipConfigurationDocument};
 use xcore::settings::Applies;
 use xfirewall::{Crossing, Firewall};
+use xproxy::{Judged, Probed, Proxies};
 
 /// A Quest: it probes an installation and returns what it found, the data
 /// a Report presents.
@@ -58,6 +59,22 @@ pub trait Installation {
     /// handed in says (`observe::Crossing`); none where no publication was
     /// handed in, so nothing is counted.
     fn attempted(&self) -> Option<&[observe::Crossing]>;
+
+    /// The proxy settings the cluster's environment declares beside its
+    /// file, standing in for the infrastructure's own, where it declares
+    /// them (`xproxy::beside`). Why they could not be read: the Proxy
+    /// Quest's alone to refuse over.
+    fn proxies(&self) -> Result<Option<&Proxies>, &str>;
+
+    /// Each node's own `[proxy]`, as the cluster's file gives it or a node's
+    /// own file holds it (`xproxy::configured`); a node with none is left
+    /// out.
+    fn proxied(&self) -> &[(String, ProxyConfiguration)];
+
+    /// `judged` probed through the proxy its settings put it through, from
+    /// where the installation is composed (`xproxy::probed`): never around
+    /// the proxy, and not probed where it goes through none.
+    fn probed_through(&self, judged: &Judged) -> Probed;
 }
 
 /// What a Location's technology declares of its wire.

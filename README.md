@@ -74,9 +74,18 @@ across it as the publication handed in says (`observe::Crossing`) — how
 many attempts, how many refused, the last — and each attempt no crossing
 is at as a row of its own (`firewall/found.rs`). Each row comes to a state,
 in the order the rows are set out and tallied: refused, undeclared, unused,
-used, closed, not declared or not counted, at two levels. Every answer names
-its `columns` — a key, a heading and what it means — so a surface draws the
-rows of any Quest without a list of its own (`answer::columns`).
+used, closed, not declared or not counted, at two levels. The Proxy Quest,
+`ProxyQuest`, listed after it as the Proxy Report, `ProxyReport`
+(`proxy.rs`; ADR-0078, ADR-0072 amendment 2026-12-09), takes no parameter
+either and reads the same crossings, each judged within the proxy settings
+— the infrastructure's, the stand-in its cluster's file names beside it,
+and each node's own `[proxy]` (`xmip-core-proxy`) — reach or accept, and
+each one through a proxy probed through it as the installation handed in
+probes it (`Installation::probed_through`), the rows in the order of their
+verdicts, blocked first, and an inspecting proxy flagged in its probe. Every
+answer names its `columns` — a key, a heading and what it means — so a
+surface draws the rows of any Quest without a list of its own
+(`answer::columns`).
 
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and
