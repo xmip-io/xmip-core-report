@@ -19,7 +19,7 @@ impl Requirement for Nowhere {
         "Article 1"
     }
 
-    fn probe(&self, _: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
         Finding::not_applicable("asks nothing of a node", Vec::new())
     }
 }
@@ -57,7 +57,8 @@ fn a_module_adds_a_regulation_and_the_quest_takes_it_by_name() {
     );
     let quest = RegulationQuest::of(&regulations, "Added").expect("held");
     assert_eq!(quest.name(), "Regulation");
-    let probed = quest.probe(&Composed::of(""));
+    let composed = Composed::of("");
+    let probed = quest.probe(&composed);
     assert_eq!(probed.tally().not_applicable, 1);
     let rows: Vec<_> = probed.rows().collect();
     assert_eq!(rows[0].state, State::NotApplicable);
@@ -73,8 +74,7 @@ fn a_second_regulation_of_one_name_is_refused() {
     let refused = Regulations::default()
         .with(Box::new(Added))
         .and_then(|held| held.with(Box::new(Added)))
-        .err()
-        .expect("refused");
+        .expect_err("refused");
     assert!(refused.contains("'Added'"), "{refused}");
 }
 
@@ -83,10 +83,11 @@ fn the_report_answers_its_tally_in_the_states_words_and_the_citation_as_detail()
     let regulations = Regulations::standard()
         .with(Box::new(Added))
         .expect("added");
+    let composed = Composed::of("");
     let probed = RegulationQuest::of(&regulations, "Added")
         .expect("held")
-        .probe(&Composed::of(""));
-    let found = answered(&probed, Some("Nowhere")).expect("answered");
+        .probe(&composed);
+    let found = answered(probed.clone(), Some("Nowhere")).expect("answered");
     assert_eq!(
         found["tally"],
         json!([
@@ -98,7 +99,7 @@ fn the_report_answers_its_tally_in_the_states_words_and_the_citation_as_detail()
     assert_eq!(found["detail"], "citation");
     assert_eq!(found["full"]["state"], "not applicable");
     assert_eq!(found["rows"][0]["detail"], found["full"]["detail"]);
-    let refused = answered(&probed, Some("Elsewhere")).expect_err("no such row");
+    let refused = answered(probed, Some("Elsewhere")).expect_err("no such row");
     assert!(
         refused.starts_with("no requirement is named 'Elsewhere'; there are: Nowhere"),
         "{refused}"
@@ -120,7 +121,7 @@ fn nothing_any_standard_regulation_says_judges_it() {
         for installation in &installations {
             let probed = installation.probed_by(name);
             for found in probed.rows().filter_map(|row| probed.requirement(row.name)) {
-                words.push(found.name.clone());
+                words.push(found.name.to_owned());
                 words.push(found.finding.says().to_string());
                 words.extend(
                     found
@@ -150,8 +151,9 @@ fn nothing_any_standard_regulation_says_judges_it() {
 #[test]
 fn every_standard_regulation_names_each_requirement_once_and_cites_it() {
     let regulations = Regulations::standard();
+    let composed = Composed::of(LOCATIONS);
     for name in regulations.names() {
-        let probed = Composed::of(LOCATIONS).probed_by(name);
+        let probed = composed.probed_by(name);
         let rows: Vec<_> = probed.rows().collect();
         assert!(!rows.is_empty(), "{name}");
         assert!(rows.iter().all(|row| !row.citation.is_empty()), "{name}");
@@ -165,9 +167,7 @@ fn every_standard_regulation_names_each_requirement_once_and_cites_it() {
 #[test]
 fn an_unknown_regulation_is_refused_naming_those_there_are() {
     let regulations = Regulations::standard();
-    let refused = RegulationQuest::of(&regulations, "NIS2")
-        .err()
-        .expect("refused");
+    let refused = RegulationQuest::of(&regulations, "NIS2").expect_err("refused");
     assert!(
         refused.contains("'NIS2'") && refused.contains("GDPR"),
         "{refused}"

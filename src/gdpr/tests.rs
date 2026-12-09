@@ -7,16 +7,16 @@ use crate::fixture::{Composed, LOCATIONS};
 use crate::quest::{AtRest, Wire};
 use crate::regulation::{Found, Probed, Tally};
 
-fn found<'p>(probed: &'p Probed, name: &str) -> &'p Found {
+fn found<'p>(probed: &'p Probed<'_>, name: &str) -> &'p Found<'p> {
     probed.requirement(name).expect("a GDPR requirement")
 }
 
 #[test]
 fn every_requirement_cites_its_article_and_reads_at_three_levels() {
-    let probed = Composed::of(LOCATIONS)
+    let composed = Composed::of(LOCATIONS)
         .wire("in", Wire::Encrypted)
-        .wire("out", Wire::Encrypted)
-        .probed();
+        .wire("out", Wire::Encrypted);
+    let probed = composed.probed();
     assert_eq!(probed.regulation(), "GDPR");
     assert!(probed.title().contains("2016/679"));
     let rows: Vec<_> = probed.rows().collect();
@@ -40,7 +40,8 @@ fn every_requirement_cites_its_article_and_reads_at_three_levels() {
 
 #[test]
 fn what_a_configuration_says_nothing_of_is_a_gap_closed_outside_xmip_today() {
-    let probed = Composed::of("").probed();
+    let composed = Composed::of("");
+    let probed = composed.probed();
     for name in [
         "Data minimization in logs and traces",
         "Storage limitation",
@@ -60,7 +61,8 @@ fn what_a_configuration_says_nothing_of_is_a_gap_closed_outside_xmip_today() {
 
 #[test]
 fn records_sealed_on_the_node_are_evidence_naming_the_key_store() {
-    let probed = Composed::of("[store]\nkey_store = \"xmip-core-secret-file\"\n").probed();
+    let composed = Composed::of("[store]\nkey_store = \"xmip-core-secret-file\"\n");
+    let probed = composed.probed();
     let found = found(&probed, "Encryption at rest");
     assert_eq!(found.finding.state(), State::Evidence);
     assert!(
@@ -71,77 +73,63 @@ fn records_sealed_on_the_node_are_evidence_naming_the_key_store() {
     );
     assert_eq!(
         found.finding.behind(),
-        [Behind::Setting {
-            key: "store.key_store".to_string(),
-            value: "xmip-core-secret-file".to_string(),
-        }]
+        [Behind::setting("store.key_store", "xmip-core-secret-file")]
     );
     assert_eq!(found.finding.actions(), []);
 }
 
 #[test]
 fn a_database_server_is_a_gap_closed_outside_xmip() {
-    let probed = Composed::of(
+    let composed = Composed::of(
         "[runtime]\nstorage = \"postgresql\"\nconnection = \"host=db-1 dbname=xmip_runtime\"\n",
     )
-    .kept("runtime", AtRest::Server("postgresql"))
-    .probed();
+    .kept("runtime", AtRest::Server("postgresql"));
+    let probed = composed.probed();
     let found = found(&probed, "Encryption at rest");
     assert_eq!(found.finding.state(), State::Gap);
     assert_eq!(
         found.finding.behind(),
-        [Behind::Setting {
-            key: "runtime.storage".to_string(),
-            value: "postgresql".to_string(),
-        }]
+        [Behind::setting("runtime.storage", "postgresql")]
     );
     assert_matches!(found.finding.actions(), [Action::Outside { .. }]);
 }
 
 #[test]
 fn a_node_keeping_nothing_has_no_encryption_at_rest_of_its_own() {
-    let probed = Composed::of("[storage]\nnodes = [\"storage-1.example:7443\"]\n")
+    let composed = Composed::of("[storage]\nnodes = [\"storage-1.example:7443\"]\n")
         .kept("runtime", AtRest::StorageNodes)
         .kept("administration", AtRest::StorageNodes)
-        .kept("audit", AtRest::StorageNodes)
-        .probed();
+        .kept("audit", AtRest::StorageNodes);
+    let probed = composed.probed();
     let found = found(&probed, "Encryption at rest");
     assert_eq!(found.finding.state(), State::NotApplicable);
     assert_eq!(
         found.finding.behind(),
-        [Behind::Setting {
-            key: "storage.nodes".to_string(),
-            value: "storage-1.example:7443".to_string(),
-        }]
+        [Behind::setting("storage.nodes", "storage-1.example:7443")]
     );
 }
 
 #[test]
 fn every_location_encrypted_is_evidence_naming_each() {
-    let probed = Composed::of(LOCATIONS)
+    let composed = Composed::of(LOCATIONS)
         .wire("in", Wire::Encrypted)
-        .wire("out", Wire::Encrypted)
-        .probed();
+        .wire("out", Wire::Encrypted);
+    let probed = composed.probed();
     let found = found(&probed, "Encryption in transit");
     assert_eq!(found.finding.state(), State::Evidence);
     assert_eq!(
         found.finding.behind(),
         [
-            Behind::Location {
-                side: Applies::Receive,
-                name: "in".to_string(),
-            },
-            Behind::Location {
-                side: Applies::Send,
-                name: "out".to_string(),
-            },
+            Behind::location(Applies::Receive, "in"),
+            Behind::location(Applies::Send, "out"),
         ]
     );
 }
 
 #[test]
 fn a_plain_or_undeclared_wire_is_a_gap_with_its_actions() {
-    let probed = Composed::of(LOCATIONS).wire("in", Wire::Plain).probed();
+    let composed = Composed::of(LOCATIONS).wire("in", Wire::Plain);
+    let probed = composed.probed();
     let found = found(&probed, "Encryption in transit");
     assert_eq!(found.finding.state(), State::Gap);
     assert_eq!(found.finding.behind().len(), 2);
@@ -155,24 +143,22 @@ fn a_plain_or_undeclared_wire_is_a_gap_with_its_actions() {
 
 #[test]
 fn a_node_without_locations_has_no_wire_to_probe() {
-    let probed = Composed::of("").probed();
+    let composed = Composed::of("");
+    let probed = composed.probed();
     let found = found(&probed, "Encryption in transit");
     assert_eq!(found.finding.state(), State::NotApplicable);
 }
 
 #[test]
 fn the_audit_is_evidence_naming_where_it_is_kept() {
-    let probed = Composed::of(
+    let composed = Composed::of(
         "[audit]\nstorage = \"sqlite\"\nconnection = \"D:/Xmip/data/storage/audit.sqlite\"\n",
-    )
-    .probed();
+    );
+    let probed = composed.probed();
     let found = found(&probed, "Accountability: the audit");
     assert_eq!(found.finding.state(), State::Evidence);
     assert_eq!(
         found.finding.behind(),
-        [Behind::Setting {
-            key: "audit.storage".to_string(),
-            value: "sqlite".to_string(),
-        }]
+        [Behind::setting("audit.storage", "sqlite")]
     );
 }

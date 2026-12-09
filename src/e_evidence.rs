@@ -14,6 +14,7 @@ use crate::exposure::{Exposure, Reach};
 use crate::regulation::{Regulation, Requirement};
 
 /// The e-Evidence Regulation.
+#[derive(Clone, Copy, Debug)]
 pub struct EEvidence;
 
 const REQUIREMENTS: &[&dyn Requirement] = &[

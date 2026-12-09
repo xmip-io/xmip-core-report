@@ -16,6 +16,7 @@ use crate::exposure::{Exposure, Reach};
 use crate::regulation::{Regulation, Requirement};
 
 /// The Data Act's Chapter VII.
+#[derive(Clone, Copy, Debug)]
 pub struct DataAct;
 
 const REQUIREMENTS: &[&dyn Requirement] = &[

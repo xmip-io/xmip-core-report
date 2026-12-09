@@ -16,6 +16,7 @@ use crate::quest::Installation;
 use crate::regulation::{Regulation, Requirement};
 
 /// GDPR.
+#[derive(Clone, Copy, Debug)]
 pub struct Gdpr;
 
 const REQUIREMENTS: &[&dyn Requirement] = &[
@@ -102,7 +103,7 @@ impl Requirement for StorageLimitation {
         "Article 5(1)(e)"
     }
 
-    fn probe(&self, _: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             NO_RETENTION_SAID,
             Vec::new(),
@@ -123,7 +124,7 @@ impl Requirement for Accountability {
         "Article 5(2)"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         Finding::evidence(
             "Every Xmip program records what it does and every failure through xmip-core-audit, \
              each record carrying the digest of the one before it in its writer's chain, so a \
@@ -145,7 +146,7 @@ impl Requirement for EncryptionAtRest {
         "Article 32(1)(a)"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         let kept = Kept::of(installation);
         if !kept.servers.is_empty() {
             return Finding::gap(

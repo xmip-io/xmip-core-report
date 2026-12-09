@@ -19,7 +19,7 @@
 //! `xmip-core-report-parties`, `-expiring`, `-throughput` and `-capacity`
 //! (amendment 2026-12-09) — those of what the running node publishes read
 //! through [`published`], and every test composes its installation with
-//! [`fixture`].
+//! `fixture`, built for tests alone by the `test-support` feature.
 
 pub mod ai_act;
 pub mod answer;
@@ -30,6 +30,7 @@ pub mod e_evidence;
 pub mod encryption_in_transit;
 pub mod exposure;
 pub mod finding;
+#[cfg(any(test, feature = "test-support"))]
 pub mod fixture;
 pub mod gdpr;
 pub mod kept;
@@ -37,6 +38,7 @@ pub mod outside;
 pub mod pdl;
 pub mod published;
 pub mod quest;
+mod refusal;
 pub mod regulation;
 pub mod sheet;
 

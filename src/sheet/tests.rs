@@ -6,36 +6,33 @@ use crate::finding::{Action, Behind, Finding};
 use crate::sheet::{Line, Sheet};
 
 /// A sheet of two rows in states of its own, one of three states empty.
-fn sheet() -> Sheet {
+fn sheet() -> Sheet<'static> {
     Sheet {
-        title: "What a module keeps".to_string(),
+        title: "What a module keeps".into(),
         row: "thing",
         detail: "ends",
         states: &["ended", "ending", "kept"],
         lines: vec![
             Line {
-                name: "first".to_string(),
-                detail: "2027-01-01".to_string(),
+                name: "first".into(),
+                detail: "2027-01-01".into(),
                 state: "kept",
-                says: "Kept until the new year.".to_string(),
+                says: "Kept until the new year.".into(),
                 behind: vec![
                     Behind::location(Applies::Receive, "in"),
                     Behind::Stream(StreamId::new(1)),
-                    Behind::Record("ADR-0045".to_string()),
+                    Behind::Record("ADR-0045"),
                 ],
                 actions: Vec::new(),
             },
             Line {
-                name: "second".to_string(),
-                detail: "2026-12-10".to_string(),
+                name: "second".into(),
+                detail: "2026-12-10".into(),
                 state: "ending",
-                says: "Ends tomorrow.".to_string(),
+                says: "Ends tomorrow.".into(),
                 behind: vec![Behind::setting("thing.second", "here")],
                 actions: vec![
-                    Action::Configure {
-                        setting: "thing.second".to_string(),
-                        says: "Renew it.".to_string(),
-                    },
+                    Action::configure("thing.second", "Renew it."),
                     Action::outside("Ask its owner."),
                 ],
             },
@@ -114,9 +111,9 @@ fn a_finding_becomes_a_row_in_its_states_words() {
         vec![Behind::setting("k", "v")],
         vec![Action::outside("Fix it.")],
     );
-    let line = Line::found("one", "Article 1", &finding);
+    let line = Line::found("one", "Article 1", finding.clone());
     assert_eq!(
-        (line.state, line.says.as_str(), line.detail.as_str()),
+        (line.state, &*line.says, &*line.detail),
         ("gap", "Missing.", "Article 1")
     );
     assert_eq!(line.behind, finding.behind());

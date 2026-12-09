@@ -8,6 +8,7 @@ use crate::quest::{Installation, Wire, locations};
 use crate::regulation::Requirement;
 
 /// Encryption on each Location's wire, citing `citation`.
+#[derive(Clone, Copy, Debug)]
 pub struct EncryptionInTransit {
     /// Where the regulation asks it.
     pub citation: &'static str,
@@ -22,7 +23,7 @@ impl Requirement for EncryptionInTransit {
         self.citation
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         let located = locations(installation.configuration());
         if located.is_empty() {
             return Finding::not_applicable(
@@ -39,14 +40,14 @@ impl Requirement for EncryptionInTransit {
             match installation.wire(location, side) {
                 Wire::Encrypted => encrypted.push(behind),
                 Wire::Plain => {
-                    actions.push(Action::Configure {
-                        setting: format!("{}_locations.{}", side.word(), location.name),
-                        says: format!(
+                    actions.push(Action::configure(
+                        format!("{}_locations.{}", side.word(), location.name),
+                        format!(
                             "Enter '{}' with the address or setting its technology encrypts \
                              with.",
                             location.name
                         ),
-                    });
+                    ));
                     open.push(behind);
                 }
                 Wire::Undeclared => {

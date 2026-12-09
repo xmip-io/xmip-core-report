@@ -19,6 +19,7 @@ use crate::quest::{Installation, locations, sends};
 use crate::regulation::{Regulation, Requirement};
 
 /// The AI Act.
+#[derive(Clone, Copy, Debug)]
 pub struct AiAct;
 
 /// When Article 26 applies, as each of its requirements says.
@@ -62,7 +63,7 @@ impl Requirement for Reached {
         "Article 3, points (1) and (4)"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         let behind = Behind::located(locations(installation.configuration()));
         if behind.is_empty() {
             return Finding::not_applicable(
@@ -95,7 +96,7 @@ impl Requirement for Literacy {
         "Article 4, as replaced by Regulation (EU) 2026/1744"
     }
 
-    fn probe(&self, _: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             "Article 4 asks a provider or deployer of an AI system to take measures for the AI \
              literacy of the people who operate and use it on its behalf. Xmip holds no \
@@ -123,7 +124,7 @@ impl Requirement for Oversight {
         "Article 26(2)"
     }
 
-    fn probe(&self, _: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             format!(
                 "Article 26(2) asks the deployer of a high-risk AI system to assign its \
@@ -160,7 +161,7 @@ impl Requirement for Monitoring {
         "Article 26(5)"
     }
 
-    fn probe(&self, _: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             format!(
                 "Xmip publishes each Location's health and audits every failure (ADR-0062), so \
@@ -190,7 +191,7 @@ impl Requirement for Logs {
         "Article 26(6)"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             format!(
                 "Article 26(6) asks the deployer to keep the logs a high-risk AI system \
@@ -224,7 +225,7 @@ impl Requirement for Disclosure {
         "Article 50(4)"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         let behind = Behind::located(sends(installation.configuration()));
         if behind.is_empty() {
             return Finding::not_applicable(

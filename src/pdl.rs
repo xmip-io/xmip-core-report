@@ -18,6 +18,7 @@ use crate::quest::Installation;
 use crate::regulation::{Regulation, Requirement};
 
 /// PDL.
+#[derive(Clone, Copy, Debug)]
 pub struct Pdl;
 
 /// What closes, today, every requirement that needs the patient a Message
@@ -83,7 +84,7 @@ impl Requirement for AccessByNeed {
         "4 kap. 2 § PDL"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         let behind = installation
             .configuration()
             .operate
@@ -128,7 +129,7 @@ impl Requirement for AccessLogged {
         "4 kap. 3 § PDL; 4 kap. 9 och 9 a §§ HSLF-FS 2016:40"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             "Every Xmip program audits what it does, a command with the user who gave it, each \
              record chained to the one before it (ADR-0062, ADR-0070), so a reading through \
@@ -154,7 +155,7 @@ impl Requirement for AccessChecked {
         "4 kap. 3 § PDL; 4 kap. 9 b § HSLF-FS 2016:40"
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(
             format!(
                 "Every surface reads the audit and verifies its chain (ADR-0070), as the checks \

@@ -13,6 +13,8 @@
 //! every opened Report answers, a [`Sheet`] (amendment 2026-12-09): its
 //! rows the requirements, their detail the citation.
 
+use std::fmt::{self, Debug, Formatter};
+
 use serde_json::Value;
 
 use crate::ai_act::AiAct;
@@ -24,6 +26,7 @@ use crate::finding::{Finding, State};
 use crate::gdpr::Gdpr;
 use crate::pdl::Pdl;
 use crate::quest::{Installation, Quest};
+use crate::refusal::Refusal;
 use crate::sheet::{Line, Sheet};
 
 /// The Regulation Quest's name, and the Regulation Report's.
@@ -57,8 +60,9 @@ pub trait Requirement: Send + Sync {
     /// Where the regulation says it: `Article 32(1)(a)`.
     fn citation(&self) -> &str;
 
-    /// Probe `installation` for it.
-    fn probe(&self, installation: &dyn Installation) -> Finding;
+    /// Probe `installation` for it: what it finds borrows what it rests on
+    /// from `installation`, and its words from the requirement.
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a>;
 }
 
 /// The regulations a Quest may be given: Xmip's own and every one a module
@@ -66,6 +70,12 @@ pub trait Requirement: Send + Sync {
 #[derive(Default)]
 pub struct Regulations {
     held: Vec<Box<dyn Regulation>>,
+}
+
+impl Debug for Regulations {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_list().entries(self.names()).finish()
+    }
 }
 
 impl Regulations {
@@ -94,10 +104,11 @@ impl Regulations {
     /// Where a regulation of its name is already held, saying so.
     pub fn with(mut self, regulation: Box<dyn Regulation>) -> Result<Self, String> {
         if self.named(regulation.name()).is_some() {
-            return Err(format!(
-                "a regulation named '{}' is already held",
-                regulation.name()
-            ));
+            return Err(Refusal::AlreadyHeld {
+                what: "regulation",
+                name: regulation.name(),
+            }
+            .to_string());
         }
         self.held.push(regulation);
         Ok(self)
@@ -119,8 +130,17 @@ impl Regulations {
 }
 
 /// The Regulation Quest, given its regulation.
+#[derive(Clone, Copy)]
 pub struct RegulationQuest<'r> {
     regulation: &'r dyn Regulation,
+}
+
+impl Debug for RegulationQuest<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RegulationQuest")
+            .field("regulation", &self.regulation.name())
+            .finish()
+    }
 }
 
 impl<'r> RegulationQuest<'r> {
@@ -134,33 +154,40 @@ impl<'r> RegulationQuest<'r> {
             .named(name)
             .map(|regulation| Self { regulation })
             .ok_or_else(|| {
-                let known: Vec<&str> = regulations.names().collect();
-                format!(
-                    "no regulation is named '{name}'; there are: {}",
-                    known.join(", ")
-                )
+                Refusal::NoneNamed {
+                    what: "regulation",
+                    name,
+                    names: regulations.names().collect(),
+                }
+                .to_string()
             })
     }
 }
 
-impl Quest for RegulationQuest<'_> {
-    type Found = Probed;
+impl<'r> Quest for RegulationQuest<'r> {
+    type Found<'a>
+        = Probed<'a>
+    where
+        Self: 'a;
 
     fn name(&self) -> &'static str {
         NAME
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Probed {
+    fn probe<'a>(&self, installation: &'a dyn Installation) -> Probed<'a>
+    where
+        Self: 'a,
+    {
+        let regulation: &'r dyn Regulation = self.regulation;
         Probed {
-            regulation: self.regulation.name().to_string(),
-            title: self.regulation.title().to_string(),
-            found: self
-                .regulation
+            regulation: regulation.name(),
+            title: regulation.title(),
+            found: regulation
                 .requirements()
                 .iter()
                 .map(|requirement| Found {
-                    name: requirement.name().to_string(),
-                    citation: requirement.citation().to_string(),
+                    name: requirement.name(),
+                    citation: requirement.citation(),
                     finding: requirement.probe(installation),
                 })
                 .collect(),
@@ -169,12 +196,13 @@ impl Quest for RegulationQuest<'_> {
 }
 
 /// What the Regulation Quest found: the first level, a regulation with its
-/// tally, and the way to the other two.
+/// tally, and the way to the other two. It borrows the regulation's words
+/// and what each finding rests on.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Probed {
-    regulation: String,
-    title: String,
-    found: Vec<Found>,
+pub struct Probed<'a> {
+    regulation: &'a str,
+    title: &'a str,
+    found: Vec<Found<'a>>,
 }
 
 /// How many of a regulation's requirements are in each state.
@@ -196,23 +224,23 @@ pub struct Row<'p> {
 /// The third level: one requirement, what was found, what is behind it and
 /// the actions that close it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Found {
-    pub name: String,
-    pub citation: String,
-    pub finding: Finding,
+pub struct Found<'a> {
+    pub name: &'a str,
+    pub citation: &'a str,
+    pub finding: Finding<'a>,
 }
 
-impl Probed {
+impl<'a> Probed<'a> {
     /// The regulation's name.
     #[must_use]
-    pub fn regulation(&self) -> &str {
-        &self.regulation
+    pub const fn regulation(&self) -> &'a str {
+        self.regulation
     }
 
     /// Its full title.
     #[must_use]
-    pub fn title(&self) -> &str {
-        &self.title
+    pub const fn title(&self) -> &'a str {
+        self.title
     }
 
     /// The first level's tally of evidence, gaps and not applicable.
@@ -231,23 +259,31 @@ impl Probed {
     }
 
     /// The second level: a row per requirement, in the regulation's order.
-    pub fn rows(&self) -> impl Iterator<Item = Row<'_>> {
+    pub fn rows(&self) -> impl Iterator<Item = Row<'a>> {
         self.found.iter().map(|found| Row {
-            name: &found.name,
-            citation: &found.citation,
+            name: found.name,
+            citation: found.citation,
             state: found.finding.state(),
         })
     }
 
     /// The third level: the requirement named `name`, where there is one.
     #[must_use]
-    pub fn requirement(&self, name: &str) -> Option<&Found> {
+    pub fn requirement(&self, name: &str) -> Option<&Found<'a>> {
         self.found.iter().find(|found| found.name == name)
+    }
+
+    /// The third level, taken whole: the requirement named `name`, where
+    /// there is one, copying nothing.
+    #[must_use]
+    pub fn into_requirement(self, name: &str) -> Option<Found<'a>> {
+        self.found.into_iter().find(|found| found.name == name)
     }
 }
 
 /// The Regulation Report: what the Regulation Quest probes, its parameter
 /// the regulation and a row of its second level a requirement.
+#[derive(Debug)]
 pub struct RegulationReport {
     regulations: Regulations,
 }
@@ -302,27 +338,28 @@ impl Probe for RegulationReport {
         row: Option<&str>,
     ) -> Result<Value, String> {
         let quest = RegulationQuest::of(&self.regulations, parameter.unwrap_or_default())?;
-        answered(&quest.probe(installation), row)
+        answered(quest.probe(installation), row)
     }
 }
 
 /// What the Regulation Quest found, as every opened Report answers
 /// ([`Sheet`]): the regulation with its tally of each state, a row per
 /// requirement, its detail the citation, and the requirement named `row` in
-/// full where one is.
+/// full where one is. Each row takes its finding whole, copying nothing.
 ///
 /// # Errors
-/// Where no requirement is named `row`, naming those there are.
-fn answered(probed: &Probed, row: Option<&str>) -> Result<Value, String> {
+/// Where no requirement is named `row`, naming those there are: the
+/// public [`Sheet::answered`]'s refusal, forwarded.
+fn answered(probed: Probed<'_>, row: Option<&str>) -> Result<Value, String> {
     Sheet {
-        title: probed.title().to_string(),
+        title: probed.title.into(),
         row: ROW,
         detail: "citation",
         states: &STATES,
         lines: probed
             .found
-            .iter()
-            .map(|found| Line::found(&found.name, &found.citation, &found.finding))
+            .into_iter()
+            .map(|found| Line::found(found.name, found.citation, found.finding))
             .collect(),
     }
     .answered(row)

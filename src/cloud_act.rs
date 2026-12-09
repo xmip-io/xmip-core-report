@@ -13,6 +13,7 @@ use crate::exposure::{Exposure, Reach};
 use crate::regulation::{Regulation, Requirement};
 
 /// The CLOUD Act.
+#[derive(Clone, Copy, Debug)]
 pub struct CloudAct;
 
 const REQUIREMENTS: &[&dyn Requirement] = &[

@@ -8,16 +8,15 @@ use crate::regulation::Tally;
 
 const AUDITED: &str = "[audit]\nstorage = \"sqlite\"\nconnection = \"a.sqlite\"\n";
 
-fn found(composed: &Composed, name: &str) -> Finding {
+fn found<'c>(composed: &'c Composed, name: &str) -> Finding<'c> {
     composed
         .probed_by("PDL")
-        .requirement(name)
+        .into_requirement(name)
         .expect("a PDL requirement")
         .finding
-        .clone()
 }
 
-fn outside(action: &Action) -> &str {
+fn outside<'a>(action: &'a Action<'_>) -> &'a str {
     let Action::Outside { says } = action else {
         panic!("done outside Xmip: {action:?}");
     };
@@ -26,10 +25,10 @@ fn outside(action: &Action) -> &str {
 
 #[test]
 fn every_requirement_is_named_in_english_and_cited_in_the_swedish_form() {
-    let probed = Composed::of(LOCATIONS)
+    let composed = Composed::of(LOCATIONS)
         .wire("in", Wire::Encrypted)
-        .wire("out", Wire::Encrypted)
-        .probed_by("PDL");
+        .wire("out", Wire::Encrypted);
+    let probed = composed.probed_by("PDL");
     assert_eq!(probed.regulation(), "PDL");
     assert!(probed.title().contains("SFS 2008:355"));
     let rows: Vec<_> = probed.rows().collect();
@@ -51,7 +50,8 @@ fn every_requirement_is_named_in_english_and_cited_in_the_swedish_form() {
 #[test]
 fn access_by_need_names_each_role_granted_for_the_node_as_a_whole() {
     let operate = "[operate]\nobservers = [\"care-desk\"]\noperators = [\"ops-1\", \"ops-2\"]\n";
-    let need = found(&Composed::of(operate), "Access granted by need");
+    let composed = Composed::of(operate);
+    let need = found(&composed, "Access granted by need");
     assert_eq!(need.state(), State::Gap);
     assert_eq!(
         need.behind(),
@@ -75,7 +75,8 @@ fn access_by_need_names_each_role_granted_for_the_node_as_a_whole() {
 
 #[test]
 fn access_is_logged_by_the_audit_which_names_no_patient() {
-    let logged = found(&Composed::of(AUDITED), "Access logged");
+    let composed = Composed::of(AUDITED);
+    let logged = found(&composed, "Access logged");
     assert_eq!(logged.state(), State::Gap);
     assert_eq!(
         logged.behind(),
@@ -89,10 +90,8 @@ fn access_is_logged_by_the_audit_which_names_no_patient() {
 
 #[test]
 fn the_checks_and_the_five_years_are_the_care_providers() {
-    let checked = found(
-        &Composed::of(AUDITED),
-        "Access checked systematically and repeatedly",
-    );
+    let composed = Composed::of(AUDITED);
+    let checked = found(&composed, "Access checked systematically and repeatedly");
     assert_eq!(checked.state(), State::Gap);
     assert!(checked.says().contains("five years"), "{}", checked.says());
     assert_eq!(
@@ -123,22 +122,22 @@ fn what_a_configuration_says_nothing_of_is_a_gap_closed_outside_xmip_today() {
 
 #[test]
 fn encryption_in_transit_is_the_one_probe_cited_from_the_regulations() {
-    let probed = Composed::of(LOCATIONS)
+    let encrypted = Composed::of(LOCATIONS)
         .wire("in", Wire::Encrypted)
-        .wire("out", Wire::Encrypted)
-        .probed_by("PDL");
+        .wire("out", Wire::Encrypted);
+    let probed = encrypted.probed_by("PDL");
     let transit = probed.requirement("Encryption in transit").expect("held");
     assert_eq!(transit.citation, "3 kap. 15 § 1 HSLF-FS 2016:40");
     assert_eq!(transit.finding.state(), State::Evidence);
-    let plain = found(
-        &Composed::of(LOCATIONS).wire("in", Wire::Plain),
-        "Encryption in transit",
-    );
+    let open = Composed::of(LOCATIONS).wire("in", Wire::Plain);
+    let plain = found(&open, "Encryption in transit");
     assert_eq!(plain.state(), State::Gap);
     assert_matches!(
         plain.actions(),
         [Action::Configure { .. }, Action::Outside { .. }]
     );
-    let none = found(&Composed::of(""), "Encryption in transit");
-    assert_eq!(none.state(), State::NotApplicable);
+    assert_eq!(
+        found(&Composed::of(""), "Encryption in transit").state(),
+        State::NotApplicable
+    );
 }

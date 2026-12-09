@@ -34,6 +34,7 @@ pub enum Reach {
 }
 
 /// One exposure requirement, with the citation its regulation gives it.
+#[derive(Clone, Copy, Debug)]
 pub struct Exposure {
     /// Which of the four it asks.
     pub reach: Reach,
@@ -55,7 +56,7 @@ impl Requirement for Exposure {
         self.citation
     }
 
-    fn probe(&self, installation: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
         match self.reach {
             Reach::Kept => kept(installation),
             Reach::Keys => keys(installation),
@@ -68,7 +69,7 @@ impl Requirement for Exposure {
 /// Evidence where every data domain is on Xmip Storage nodes the
 /// installation runs; a gap closed outside Xmip where one is on a database
 /// server someone else runs.
-fn kept(installation: &dyn Installation) -> Finding {
+fn kept(installation: &dyn Installation) -> Finding<'_> {
     let kept = Kept::of(installation);
     if !kept.servers.is_empty() {
         return Finding::gap(
@@ -104,7 +105,7 @@ fn kept(installation: &dyn Installation) -> Finding {
 /// key its key store wraps; a gap closed outside Xmip where a database
 /// server someone else runs keeps a domain; not applicable where the
 /// Storage nodes it lists keep everything.
-fn keys(installation: &dyn Installation) -> Finding {
+fn keys(installation: &dyn Installation) -> Finding<'_> {
     let kept = Kept::of(installation);
     if !kept.servers.is_empty() {
         return Finding::gap(
@@ -143,7 +144,7 @@ fn keys(installation: &dyn Installation) -> Finding {
 
 /// A gap per Send Location, whose destination's jurisdiction a node's
 /// configuration does not say; not applicable with none.
-fn sent(installation: &dyn Installation) -> Finding {
+fn sent(installation: &dyn Installation) -> Finding<'_> {
     let sends = Behind::located(quest::sends(installation.configuration()));
     if sends.is_empty() {
         return Finding::not_applicable(
@@ -165,13 +166,13 @@ fn sent(installation: &dyn Installation) -> Finding {
 
 /// Evidence, always: a running node talks only to the far ends its
 /// Locations are configured with (ADR-0045).
-fn unasked() -> Finding {
+fn unasked() -> Finding<'static> {
     Finding::evidence(
         "Xmip sends nothing its configuration does not ask for. A running node talks only to \
          the far ends its Receive and Send Locations are configured with: it calls no license \
          server, resolves no public name, reports nothing home and fetches no module or update \
          by itself (ADR-0045, clause 1 and its amendments of 2026-09-26 and 2026-10-22).",
-        vec![Behind::Record("ADR-0045".to_string())],
+        vec![Behind::Record("ADR-0045")],
     )
 }
 

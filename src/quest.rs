@@ -17,14 +17,19 @@ use observe::Publication;
 /// A Quest: it probes an installation and returns what it found, the data
 /// a Report presents.
 pub trait Quest {
-    /// What it found.
-    type Found;
+    /// What it found, borrowing what it read from the installation it
+    /// probed, for as long as `'a`.
+    type Found<'a>
+    where
+        Self: 'a;
 
     /// Its name, as an operator chooses it: `Regulation`.
     fn name(&self) -> &str;
 
     /// Probe `installation`. It reads and changes nothing.
-    fn probe(&self, installation: &dyn Installation) -> Self::Found;
+    fn probe<'a>(&self, installation: &'a dyn Installation) -> Self::Found<'a>
+    where
+        Self: 'a;
 }
 
 /// What a Quest probes: one node's configuration, and what the capabilities

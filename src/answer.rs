@@ -8,12 +8,16 @@
 //! Regulation Report's in `regulation.rs`; this adds what every opened
 //! Report says.
 
+use std::borrow::Cow;
+use std::error::Error;
+use std::fmt::{self, Display, Formatter};
 use std::time::{Duration, Instant};
 
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use crate::catalog::{Data, Kind, LastProbes, Probe, Report, Reports};
 use crate::quest::Installation;
+use crate::refusal::{self, Refusal};
 
 /// What an entry not yet available says it is.
 pub const NOT_YET: &str = "not yet available";
@@ -47,10 +51,15 @@ pub fn listed(
         })
         .collect();
     let entries: Vec<Value> = match report {
-        Some(report) => vec![entry(held(reports, report)?, last)],
+        Some(report) => {
+            let held = held(reports, report).map_err(|refused| refused.to_string())?;
+            vec![entry(held, last)]
+        }
         None => reports.iter().map(|held| entry(held, last)).collect(),
     };
-    let mut answer = json!({ "kinds": kinds, "reports": entries });
+    let mut answer = Value::Object(Map::with_capacity(3));
+    answer["kinds"] = Value::Array(kinds);
+    answer["reports"] = Value::Array(entries);
     if let Some(unread) = last.unread() {
         answer["unread"] = json!(unread);
     }
@@ -59,19 +68,73 @@ pub fn listed(
 
 /// The Report named `report`: the one refusal of a name, which listing one
 /// and opening one both give.
-fn held<'r>(reports: &'r Reports, report: &str) -> Result<&'r dyn Report, String> {
+fn held<'r: 'n, 'n>(reports: &'r Reports, report: &'n str) -> Result<&'r dyn Report, Refused<'n>> {
     reports.named(report).ok_or_else(|| {
-        let names: Vec<&str> = reports.iter().map(Report::name).collect();
-        refused(&format!(
-            "no Report is named '{report}'; there are: {}",
-            names.join(", ")
-        ))
+        Refused::Unnamed(Refusal::NoneNamed {
+            what: "Report",
+            name: report,
+            names: reports.iter().map(Report::name).collect(),
+        })
     })
 }
 
-fn refused(said: &str) -> String {
-    format!("REFUSED: {said}.")
+/// Why section 25 refuses to list or open a Report: one sentence opening
+/// REFUSED, as a surface shows it, its words written here once.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Refused<'r> {
+    /// No Report is named so, naming those there are.
+    Unnamed(Refusal<'r>),
+    /// Another reader presents it, and it is opened there.
+    ReadElsewhere { report: &'r str, reader: &'r str },
+    /// It is not yet available.
+    NotYet { report: &'r str },
+    /// Its parameter is missing, or none of its choices.
+    Choice {
+        report: &'r str,
+        name: &'r str,
+        given: Option<&'r str>,
+        choices: Vec<&'r str>,
+    },
+    /// It takes no parameter, and was given one.
+    NoParameter { report: &'r str, given: &'r str },
+    /// Opening it refused, in its own words.
+    Open(String),
 }
+
+impl Display for Refused<'_> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.write_str("REFUSED: ")?;
+        match self {
+            Self::Unnamed(refusal) => write!(f, "{refusal}")?,
+            Self::ReadElsewhere { report, reader } => write!(
+                f,
+                "the {report} Report presents data that already exists, which {reader} reads; \
+                 it is opened there"
+            )?,
+            Self::NotYet { report } => write!(f, "the {report} Report is {NOT_YET}")?,
+            Self::Choice {
+                report,
+                name,
+                given,
+                choices,
+            } => {
+                if let Some(given) = given {
+                    write!(f, "'{given}' is no {name}; ")?;
+                }
+                write!(f, "the {report} Report takes its {name}, one of: ")?;
+                refusal::listed(f, choices)?;
+            }
+            Self::NoParameter { report, given } => write!(
+                f,
+                "the {report} Report takes no parameter, and was given '{given}'"
+            )?,
+            Self::Open(said) => f.write_str(said)?,
+        }
+        f.write_str(".")
+    }
+}
+
+impl Error for Refused<'_> {}
 
 /// One entry of the list.
 fn entry(report: &dyn Report, last: &dyn LastProbes) -> Value {
@@ -109,11 +172,11 @@ fn entry(report: &dyn Report, last: &dyn LastProbes) -> Value {
 }
 
 /// What to expect of a Quest whose last probe took `took` milliseconds.
-fn expected(took: u64) -> String {
+fn expected(took: u64) -> Cow<'static, str> {
     if took == 0 {
-        "last probe took under 1 ms".to_string()
+        Cow::Borrowed("last probe took under 1 ms")
     } else {
-        format!("last probe took {took} ms")
+        Cow::Owned(format!("last probe took {took} ms"))
     }
 }
 
@@ -131,30 +194,32 @@ pub fn probe_of<'r>(
     report: &str,
     parameter: Option<&str>,
 ) -> Result<(Kind, &'r dyn Probe), String> {
+    opening(reports, report, parameter).map_err(|refused| refused.to_string())
+}
+
+/// What opens the Report named `report` ([`probe_of`]), its refusal a
+/// value.
+fn opening<'r: 'n, 'n>(
+    reports: &'r Reports,
+    report: &'n str,
+    parameter: Option<&'n str>,
+) -> Result<(Kind, &'r dyn Probe), Refused<'n>> {
     let data = held(reports, report)?.data();
     let probe = match data {
         Data::Read(probe) | Data::Quest(Some(probe)) => probe,
-        Data::Existing(Some(reader)) => {
-            return Err(refused(&format!(
-                "the {report} Report presents data that already exists, which {reader} reads; \
-                 it is opened there"
-            )));
-        }
-        Data::Existing(None) | Data::Quest(None) => {
-            return Err(refused(&format!("the {report} Report is {NOT_YET}")));
-        }
+        Data::Existing(Some(reader)) => return Err(Refused::ReadElsewhere { report, reader }),
+        Data::Existing(None) | Data::Quest(None) => return Err(Refused::NotYet { report }),
     };
     match (probe.parameter(), parameter) {
         (Some((name, choices)), given) if !given.is_some_and(|given| choices.contains(&given)) => {
-            let given = given.map_or_else(String::new, |given| format!("'{given}' is no {name}; "));
-            Err(refused(&format!(
-                "{given}the {report} Report takes its {name}, one of: {}",
-                choices.join(", ")
-            )))
+            Err(Refused::Choice {
+                report,
+                name,
+                given,
+                choices,
+            })
         }
-        (None, Some(given)) => Err(refused(&format!(
-            "the {report} Report takes no parameter, and was given '{given}'"
-        ))),
+        (None, Some(given)) => Err(Refused::NoParameter { report, given }),
         _ => Ok((data.kind(), probe)),
     }
 }
@@ -179,7 +244,7 @@ pub fn opened(
     let started = Instant::now();
     let found = probe
         .open(installation, parameter, row)
-        .map_err(|said| refused(&said))?;
+        .map_err(|said| Refused::Open(said).to_string())?;
     let took = started.elapsed();
     let mut answer = json!({
         "report": report,
