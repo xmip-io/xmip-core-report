@@ -189,8 +189,10 @@ const QUICK: [Own; 6] = [
                  warning or error), action and phase, over a time range.",
         data: Data::Existing(Some(audit::AUDIT_READ_ENTRYPOINT)),
     },
+    // The abbreviation the bar shows beside the whole name, so a novice reads
+    // that they are the same (ADR-0072, amendment 2026-12-08).
     Own {
-        name: "Dead Messages",
+        name: "Dead Message Queue (DMQ)",
         covers: "The Messages no Subscription matched, kept in each node's Dead Message Queue.",
         data: Data::Existing(Some(dead_message::DEAD_MESSAGES_ENTRYPOINT)),
     },

@@ -33,7 +33,7 @@ fn the_standard_list_holds_every_report_quick_first() {
         names(&reports),
         [
             "Audit",
-            "Dead Messages",
+            "Dead Message Queue (DMQ)",
             "Throughput and latency",
             "Capacity",
             "Expiring certificates and secrets",
@@ -125,7 +125,10 @@ fn every_quest_but_the_regulation_and_the_firewall_and_two_quick_reports_are_not
     );
     for (name, reader) in [
         ("Audit", audit::AUDIT_READ_ENTRYPOINT),
-        ("Dead Messages", dead_message::DEAD_MESSAGES_ENTRYPOINT),
+        (
+            "Dead Message Queue (DMQ)",
+            dead_message::DEAD_MESSAGES_ENTRYPOINT,
+        ),
     ] {
         let held = reports.named(name).expect("listed");
         assert!(

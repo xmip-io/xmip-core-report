@@ -27,7 +27,7 @@ entry not built yet is listed and says *not yet available*. The list is
 | Report | Kind | Covers | Available |
 | --- | --- | --- | --- |
 | Audit | Report | What every Xmip program recorded, with each record's severity (information, warning or error), action and phase, over a time range. | Yes, presented by the audit's reader (`xmip_audit_read_v1`) |
-| Dead Messages | Report | The Messages no Subscription matched, kept in each node's Dead Message Queue. | Yes (`xmip_dead_messages_v1`) |
+| Dead Message Queue (DMQ) | Report | The Messages no Subscription matched, kept in each node's Dead Message Queue. | Yes (`xmip_dead_messages_v1`) |
 | Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Not yet: the nodes measure it; no reader presents it as a Report |
 | Capacity | Report | Each Storage node's size, each queue's depth, and how fast each grows. | Not yet |
 | Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Not yet |
@@ -37,6 +37,13 @@ entry not built yet is listed and says *not yet available*. The list is
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
 | Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Not yet |
 | Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Not yet: decided (ADR-0072, amendment 2026-11-11) |
+
+The Dead Message Queue's Report carries its abbreviation beside its whole
+name, as the GUI's bar shows the view as DMQ, so a novice reads that the
+two are the same (the owner, 2026-12-08: *I like the header text DMQ, for a
+novice, under reports it is not obvious that it is the same, Dead Message.
+Maybe under Reports it should state Dead Message Queue (DMQ)*; ADR-0072,
+amendment 2026-12-08).
 
 What an operator or an auditor asks is in the list, never a second copy of
 a view: the Locations and the Subscriptions are their own views, and were
