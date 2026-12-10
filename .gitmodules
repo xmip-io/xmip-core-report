@@ -4,6 +4,9 @@
 [submodule "ai-act"]
 	path = ai-act
 	url = https://github.com/xmip-io/xmip-core-report-ai-act.git
+[submodule "application-dependency"]
+	path = application-dependency
+	url = https://github.com/xmip-io/xmip-core-report-application-dependency.git
 [submodule "assistance-and-access-act"]
 	path = assistance-and-access-act
 	url = https://github.com/xmip-io/xmip-core-report-assistance-and-access-act.git
@@ -76,9 +79,15 @@
 [submodule "protective-security-act"]
 	path = protective-security-act
 	url = https://github.com/xmip-io/xmip-core-report-protective-security-act.git
+[submodule "resilience"]
+	path = resilience
+	url = https://github.com/xmip-io/xmip-core-report-resilience.git
 [submodule "safeguard"]
 	path = safeguard
 	url = https://github.com/xmip-io/xmip-core-report-safeguard.git
+[submodule "security"]
+	path = security
+	url = https://github.com/xmip-io/xmip-core-report-security.git
 [submodule "throughput"]
 	path = throughput
 	url = https://github.com/xmip-io/xmip-core-report-throughput.git

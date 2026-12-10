@@ -23,6 +23,14 @@ pub enum State {
 }
 
 impl State {
+    /// Every state's words, in the order a Report's tally counts them: the
+    /// states of every Report whose rows are findings.
+    pub const WORDS: [&str; 3] = [
+        Self::Evidence.words(),
+        Self::Gap.words(),
+        Self::NotApplicable.words(),
+    ];
+
     /// The state's words, as a surface shows them.
     #[must_use]
     pub const fn words(self) -> &'static str {

@@ -52,4 +52,9 @@ codec = { workspace = true }
 # written with.
 configure = { workspace = true, features = ["test-support"] }
 
+[dev-dependencies]
+# The test cluster a Report reading a cluster's file whole is tested on,
+# the Reference Environment (`configure::fixture`).
+configure = { workspace = true, features = ["test-support"] }
+
 [lints]

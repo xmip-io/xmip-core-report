@@ -38,9 +38,9 @@ adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Firewall & Proxy | Probing report | Every crossing a node makes or accepts, open or blocked, by the firewall, the proxy or both, and why; what Xmip attempted across it; and, through a proxy, the far end's certificate, its own or an inspecting proxy's. | Yes, below |
-| Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
-| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Not yet |
-| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Not yet: decided (ADR-0072, amendment 2026-11-11) |
+| Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Yes, below: [xmip-core-report-security](../security/README.md) |
+| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Yes, below: [xmip-core-report-resilience](../resilience/README.md) |
+| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Yes, below: [xmip-core-report-application-dependency](../application-dependency/README.md) |
 
 The Dead Message Queue's Report carries its abbreviation beside its whole
 name, as the GUI's bar shows the view as DMQ, so a novice reads that the
@@ -169,8 +169,60 @@ is derived, never authored: every identity context, its class and where it
 runs, and every isolation rule of ADR-0022 evaluated on it with its result,
 computable from the identity contexts and those rules, so a Quest probes
 for it. It presents what the rules found and never says an installation
-complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10). Its Quest is
-not built yet.
+complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10).
+
+It reads a cluster's `cluster.xmip` whole, a row per node, since a node's
+Xmip Service runs its one Host Service in process (ADR-0022, amendment
+2026-12-09): the identity contexts its work runs under, each with its class
+and its work, as `configure::residence` reads them from the bindings, and
+clauses 3 and 4 evaluated on them by `xcore::Residency`. Different contexts
+in one Host Service are a gap, closed by binding the work of all but one to
+another node; clause 4 is said where a `highAssurance` context shares a
+node, and asks nothing while no configuration selects the `regulated`
+profile. Work the cluster's nodes place rather than the file binding is a
+gap too: clause 5 decides co-residency before anything starts, so its
+context is said by binding it. A row's detail is the classes its contexts
+are in.
+
+## The Resilience Report
+
+It takes in what *Redundancy* and *Fail Over* were named for (ADR-0072,
+amendment 2026-11-12), reading a `cluster.xmip` whole, a row per part
+(amendment 2026-12-09): each role, Xmip Storage, its standbys' lag and each
+piece of work — a Receive Location, a Send Port, a Work Process — with the
+nodes it is on, as `configure::redundancy` reads them. A part only one node
+stands for, or none, is a gap with the setting that closes it; Xmip Storage
+with standbys is a gap while a primary that vanishes is waited for, never
+replaced, until a witness is built (ADR-0056, amendment 2026-11-08; open
+problem 45), and says where each standby's lag is seen; a Send Port naming
+no second Send Location to fail over to says that the Message fails once its
+retries are spent.
+
+## The Dependency Report
+
+It takes in what *Sanity* was named for (ADR-0072, amendment 2026-11-11),
+reading a `cluster.xmip` whole, a row per Xmip Application, the integrations
+it groups (amendment 2026-12-09): what it connects, each connection, and
+every gap with the action that closes it, as `configure::dependency` walks
+them — a design its node refuses, work no node takes, a step no
+Subscription routes to, a module a Work Process's node is not given, and a
+Party that presents nothing. A Subscription's filter is not judged from the
+file, since a Work Process sets properties no Receive Port promotes.
+
+The three are opened as the Regulation Report is, on a `cluster.xmip` for
+one of its nodes: `xmip report Resilience --configuration cluster.xmip
+--node <node> [--row <part>]`, `Get-XmipReport -Name Security
+-Configuration <path> -Node <node>`, and the GUI's Reports view at
+`/reports?report=Dependency`. A node's own configuration they refuse,
+naming the cluster's file. Each is a module of its own, nested in this
+one — `xmip-core-report-security`, `xmip-core-report-resilience` and
+`xmip-core-report-application-dependency` — answering through the shared
+opening here (the owner, 2026-12-09: *Prefer repos, modules instead of
+baking things into an existing module or repo where functionality, enums
+or objects does not belong*). A platform service depends on no
+technology, so xmip-core-operate, the library every surface loads, lists
+them among Xmip's own after the Firewall & Proxy Report and carries the
+list into the runtime's.
 
 ## The Reports each module of its own reads
 

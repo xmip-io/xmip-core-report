@@ -123,6 +123,29 @@ own or an inspecting proxy's; the list answers from what is declared and
 counted, and probes nothing. It is composed into Xmip's own list by
 xmip-core-operate.
 
+A Quest reading a cluster's `cluster.xmip` whole opens as a `Whole`
+(`whole.rs`), the `Probe` its `Listed` entry holds, taking no parameter,
+its rows findings in `State::WORDS`, refusing a node's own configuration
+(ADR-0072, amendment 2026-12-09): the file is handed in through
+`Installation::cluster`. Three are Xmip's own, each a module of its own
+nested here, which xmip-core-operate lists after the Firewall & Proxy
+Report: the Security Report
+([xmip-core-report-security](security/README.md)), a row per node with
+its identity contexts and ADR-0022's clauses 3 and 4 evaluated on them;
+the Resilience Report
+([xmip-core-report-resilience](resilience/README.md)), a row per part —
+each role, Xmip Storage, its standbys' lag and each piece of work — a gap
+where one node stands; and the Dependency Report
+([xmip-core-report-application-dependency](application-dependency/README.md)),
+a row per Xmip Application with what it connects and every gap in it, its
+module named for its rows since the manifest's `dependency` is a module's
+own key. Each presents only: what it presents is read where its concern
+lives — `configure::residence` and `xcore::Residency`,
+`configure::redundancy`, `configure::dependency` — and the mechanisms a
+context is read by are the ones the program composing the installation
+links (`Installation::mechanisms`), which a test hands
+`fixture::Composed::cluster`.
+
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and
 for each entry what to expect — a Quest's last probe, as `LastProbes` says

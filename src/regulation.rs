@@ -322,7 +322,7 @@ fn answered(probed: &Probed, row: Option<&str>) -> Result<Value, String> {
         title: probed.title().to_string(),
         row: ROW,
         detail: "citation",
-        states: &STATES,
+        states: &State::WORDS,
         lines: probed
             .found
             .iter()
@@ -334,14 +334,6 @@ fn answered(probed: &Probed, row: Option<&str>) -> Result<Value, String> {
 
 /// What a row of the Regulation Report is.
 const ROW: &str = "requirement";
-
-/// The states a requirement is found in, in the order its tally counts
-/// them.
-const STATES: [&str; 3] = [
-    State::Evidence.words(),
-    State::Gap.words(),
-    State::NotApplicable.words(),
-];
 
 #[cfg(test)]
 mod tests;

@@ -13,6 +13,7 @@ use configure::{
 };
 use provision::renewal::Standing;
 use xcore::settings::Applies;
+use xcore::{Mechanism, Mechanisms};
 use xfirewall::{Crossing, Firewall};
 use xproxy::{Judged, Probed, Proxies};
 
@@ -122,6 +123,21 @@ pub trait Installation {
     fn probed_through(&self, _judged: &Judged) -> Probed {
         Probed::NotProbed("nothing here probes through a proxy".to_string())
     }
+
+    /// The cluster's file the node's configuration was sliced from, where
+    /// it was read from one: what the Resilience, Security and Dependency
+    /// Quests read whole (ADR-0072, amendment 2026-12-09). None where a
+    /// node's own document was handed in.
+    fn cluster(&self) -> Option<&str> {
+        None
+    }
+
+    /// The mechanisms the program composing it links, which a Location's
+    /// `accept.mechanism` and a Party's identities name (ADR-0068): none
+    /// where it hands in none, so every word names no mechanism.
+    fn mechanisms(&self) -> &dyn Mechanisms {
+        &NO_MECHANISM
+    }
 }
 
 /// A certificate a node presents, as whoever composes the installation
@@ -172,6 +188,9 @@ pub fn bound(configuration: &XmipConfigurationDocument) -> Result<Bound, String>
         )
     })
 }
+
+/// The mechanisms an installation handing in none links.
+static NO_MECHANISM: Vec<Mechanism> = Vec::new();
 
 /// What a Location's technology declares of its wire.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -2,21 +2,23 @@
 //! this crate and of each Report's module beneath it, each regulation
 //! module among them (ADR-0072, amendment 2026-12-09): a configuration read
 //! from TOML, each Location's wire by its name, each data domain kept as
-//! said, each certificate read and what the node publishes; sliced from a
+//! said, each certificate read, what the node publishes, and the cluster's
+//! file it was sliced from with the mechanisms linked; sliced from a
 //! cluster's file, every crossing its nodes make, the firewall that file
 //! names and what the nodes attempted across it, the proxy settings beside
 //! it, each node's own `[proxy]` and what a probe through a proxy met
-//! (amendment 2026-12-08; ADR-0079); a list of Reports as a test composes
-//! it; and the rule every regulation's words are held to.
+//! (amendment 2026-12-08; ADR-0079; `crossing`); a list of Reports as a
+//! test composes it; and the rule every regulation's words are held to.
+
+mod crossing;
 
 use std::collections::BTreeMap;
 
 use abi::operate::audit;
-use configure::{
-    ConfiguredLocation, ProxyConfiguration, XmipConfigurationDocument, parse_toml, slice,
-};
+use configure::{ConfiguredLocation, ProxyConfiguration, XmipConfigurationDocument, parse_toml};
 use xcore::settings::Applies;
-use xfirewall::{Crossing, Firewall, every_crossing};
+use xcore::{Mechanism, Mechanisms};
+use xfirewall::{Crossing, Firewall};
 use xproxy::{Judged, Proxies};
 
 use observe::Publication;
@@ -68,6 +70,8 @@ pub struct Composed {
     at_rest: BTreeMap<&'static str, AtRest>,
     certificates: Vec<HeldCertificate>,
     publication: Option<Publication>,
+    cluster: Option<String>,
+    mechanisms: Vec<Mechanism>,
     crossings: Vec<Crossing>,
     firewall: Option<Firewall>,
     attempted: Option<Vec<observe::Crossing>>,
@@ -83,42 +87,41 @@ impl Composed {
     /// Where the configuration does not read: a test's mistake.
     #[must_use]
     pub fn of(tables: &str) -> Self {
+        Self::configured(&format!("{HEAD}{tables}"))
+    }
+
+    /// The cluster's file `cluster`, sliced for its first node, the program
+    /// composing it linking `mechanisms`: a test's stand-ins
+    /// (`xcore::mechanism::stand_in`).
+    ///
+    /// # Panics
+    /// Where the file does not read as a cluster's: a test's mistake.
+    #[must_use]
+    pub fn cluster(cluster: &str, mechanisms: Vec<Mechanism>) -> Self {
+        let nodes = configure::cluster::nodes(cluster).expect("reads");
+        let slice = configure::slice(cluster, &nodes[0]).expect("slices");
         Self {
-            configuration: parse_toml(&format!("{HEAD}{tables}")).expect("parses"),
+            cluster: Some(cluster.to_string()),
+            mechanisms,
+            ..Self::configured(&slice)
+        }
+    }
+
+    /// The node `text` configures, the rest as [`Composed`] says.
+    fn configured(text: &str) -> Self {
+        Self {
+            configuration: parse_toml(text).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
             certificates: Vec::new(),
             publication: None,
+            cluster: None,
+            mechanisms: Vec::new(),
             crossings: Vec::new(),
             firewall: None,
             attempted: None,
             proxies: None,
             proxied: Vec::new(),
-            met: None,
-        }
-    }
-
-    /// The node `node` of the cluster's file `cluster`, sliced, with every
-    /// crossing each of its nodes makes, behind the firewall `firewall`
-    /// declares where one does.
-    ///
-    /// # Panics
-    /// Where the file, its slice or the firewall does not read: a test's
-    /// mistake.
-    #[must_use]
-    pub fn sliced(cluster: &str, node: &str, firewall: Option<&str>) -> Self {
-        let firewall = firewall.map(|text| Firewall::read(text).expect("the firewall reads"));
-        Self {
-            configuration: parse_toml(&slice(cluster, node).expect("sliced")).expect("parses"),
-            wires: BTreeMap::new(),
-            at_rest: BTreeMap::new(),
-            certificates: Vec::new(),
-            publication: None,
-            crossings: every_crossing(cluster, firewall.as_ref()).expect("crossed"),
-            firewall,
-            attempted: None,
-            proxies: None,
-            proxied: xproxy::configured(cluster).expect("each node's [proxy]"),
             met: None,
         }
     }
@@ -139,30 +142,6 @@ impl Composed {
     #[must_use]
     pub fn wire(mut self, name: &'static str, wire: Wire) -> Self {
         self.wires.insert(name, wire);
-        self
-    }
-
-    /// What the nodes attempted, as a publication says it.
-    #[must_use]
-    pub fn attempted(mut self, attempted: Vec<observe::Crossing>) -> Self {
-        self.attempted = Some(attempted);
-        self
-    }
-
-    /// The proxy settings the file `text` declares beside the cluster's.
-    ///
-    /// # Panics
-    /// Where the settings do not read: a test's mistake.
-    #[must_use]
-    pub fn proxies(mut self, text: &str) -> Self {
-        self.proxies = Some(Proxies::read(text).expect("the settings read"));
-        self
-    }
-
-    /// What every probe through a proxy meets: `met`.
-    #[must_use]
-    pub fn met(mut self, met: xproxy::Probed) -> Self {
-        self.met = Some(met);
         self
     }
 
@@ -222,6 +201,14 @@ impl Installation for Composed {
         self.publication
             .clone()
             .ok_or_else(|| "node d does not answer here".to_string())
+    }
+
+    fn cluster(&self) -> Option<&str> {
+        self.cluster.as_deref()
+    }
+
+    fn mechanisms(&self) -> &dyn Mechanisms {
+        &self.mechanisms
     }
 
     fn crossings(&self) -> Result<&[Crossing], &str> {

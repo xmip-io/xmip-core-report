@@ -14,19 +14,22 @@
 //! ([`firewall`]; amendments 2026-12-08 and 2026-12-10): every crossing the
 //! cluster's nodes make or accept, open or blocked, by the firewall, the
 //! proxy or both, and why, beside what Xmip attempted across each, the
-//! crossing opened in full probed through its proxy (ADR-0079). Every Report is
-//! in one list, [`catalog::Reports`], composed by whatever lists them, each
-//! saying whether it presents data that already exists or what a Quest
-//! probes first, and [`answer`] answers the list and one Report opened as
-//! `xmip_operate.h` section 25 says (ADR-0072, amendment 2026-11-10), every
-//! opened Report's levels in one shape, [`sheet`] (amendment 2026-12-09).
-//! Each Report of data that already exists which section 25 reads itself
-//! is a module of its own beneath this one — `xmip-core-report-parties`,
-//! `-expiring`, `-throughput` and `-capacity` (amendment 2026-12-09) —
-//! those of what the running node publishes read through [`published`],
-//! and every test, each regulation module's among them, composes its
-//! installation with [`fixture`] and holds a regulation's words to the rule
-//! there.
+//! crossing opened in full probed through its proxy (ADR-0079). Every
+//! Report is in one list, [`catalog::Reports`], composed by whatever lists
+//! them, each saying whether it presents data that already exists or what a
+//! Quest probes first, and [`answer`] answers the list and one Report
+//! opened as `xmip_operate.h` section 25 says (ADR-0072, amendment
+//! 2026-11-10), every opened Report's levels in one shape, [`sheet`]
+//! (amendment 2026-12-09). Each Report of data that already exists which
+//! section 25 reads itself is a module of its own beneath this one —
+//! `xmip-core-report-parties`, `-expiring`, `-throughput` and `-capacity`
+//! (amendment 2026-12-09) — those of what the running node publishes read
+//! through [`published`], and every test, each regulation module's among
+//! them, composes its installation with [`fixture`] and holds a
+//! regulation's words to the rule there. So are the Security, Resilience
+//! and Dependency Reports, a Quest each — `xmip-core-report-security`,
+//! `-resilience` and `-application-dependency` — each reading a cluster's
+//! file whole through [`whole::Whole`].
 
 pub mod answer;
 pub mod catalog;
@@ -40,7 +43,9 @@ pub mod outside;
 pub mod published;
 pub mod quest;
 pub mod regulation;
+pub mod sentence;
 pub mod sheet;
+pub mod whole;
 
 pub use catalog::{Data, Kind, LastProbes, Listed, Probe, Report, Reports};
 pub use finding::{Action, Behind, Finding, State};
