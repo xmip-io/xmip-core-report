@@ -1,0 +1,35 @@
+//! A requirement a node's configuration says nothing of (ADR-0072 clause 7,
+//! amendment 2026-12-09): shown as a gap that says what Xmip does, and
+//! whose action is what closes it today, outside Xmip, by whoever owns it;
+//! never left out and never answered by guess.
+
+use crate::finding::{Action, Finding};
+use crate::quest::Installation;
+use crate::regulation::Requirement;
+
+/// A requirement closed outside Xmip: always a gap, its one action saying
+/// what closes it today.
+pub struct ClosedOutside {
+    /// What it asks, in a few words.
+    pub name: &'static str,
+    /// Where its regulation says it.
+    pub citation: &'static str,
+    /// What Xmip does, as it bears on the requirement.
+    pub says: &'static str,
+    /// What closes the gap today, and who does it.
+    pub action: &'static str,
+}
+
+impl Requirement for ClosedOutside {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn citation(&self) -> &'static str {
+        self.citation
+    }
+
+    fn probe(&self, _: &dyn Installation) -> Finding {
+        Finding::gap(self.says, Vec::new(), vec![Action::outside(self.action)])
+    }
+}

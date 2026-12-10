@@ -1,16 +1,48 @@
 //! An installation as a test composes it, placed once for every test of
-//! this crate and of each regulation module (the `test-support` feature): a
-//! configuration read from TOML, each Location's wire by its name, and each
-//! data domain kept as said; and the rule every regulation's words are held
-//! to.
+//! this crate and of each Report's module beneath it, each regulation
+//! module among them (ADR-0072, amendment 2026-12-09): a configuration read
+//! from TOML, each Location's wire by its name, each data domain kept as
+//! said, each certificate read and what the node publishes; a list of
+//! Reports as a test composes it; and the rule every regulation's words are
+//! held to.
 
 use std::collections::BTreeMap;
 
+use abi::operate::audit;
 use configure::{ConfiguredLocation, XmipConfigurationDocument, parse_toml};
 use xcore::settings::Applies;
 
-use crate::quest::{AtRest, Installation, Quest, Wire};
-use crate::regulation::{Probed, Regulation, RegulationQuest, Regulations};
+use observe::Publication;
+
+use crate::catalog::{Data, Listed, Reports};
+use crate::quest::{AtRest, HeldCertificate, Installation, Quest, Wire};
+use crate::regulation::{Probed, Regulation, RegulationQuest, RegulationReport, Regulations};
+
+/// A list as a test composes it: a Report a reader of its own presents,
+/// `Audit`; the Regulation Report a Quest probes; and one not built yet,
+/// `Firewall`, in that order. Xmip's own list is composed above the
+/// Reports, by the runtime.
+///
+/// # Panics
+/// Never: each is named once.
+#[must_use]
+pub fn reports() -> Reports {
+    let audit = Listed {
+        name: "Audit",
+        covers: "What every Xmip program recorded.",
+        data: Data::Existing(Some(audit::AUDIT_READ_ENTRYPOINT)),
+    };
+    let firewall = Listed {
+        name: "Firewall",
+        covers: "Every port and path a node opens or reaches.",
+        data: Data::Quest(None),
+    };
+    Reports::default()
+        .with(Box::new(audit))
+        .and_then(|reports| reports.with(Box::new(RegulationReport::default())))
+        .and_then(|reports| reports.with(Box::new(firewall)))
+        .expect("each is named once")
+}
 
 /// The `[service]` every test's configuration opens with: node `d`.
 pub const HEAD: &str = "[service]\nname = \"n\"\ncluster_name = \"c\"\nnode_name = \"d\"\n";
@@ -19,26 +51,42 @@ pub const HEAD: &str = "[service]\nname = \"n\"\ncluster_name = \"c\"\nnode_name
 pub const LOCATIONS: &str = "[[receive_locations]]\nname = \"in\"\naddress = \"https://h/in\"\n\
                              [[send_locations]]\nname = \"out\"\naddress = \"sftp://h/out\"\n";
 
-/// The installation: every wire undeclared and every domain sealed unless
-/// said otherwise.
+/// The installation: every wire undeclared, every domain sealed, no
+/// certificate read and the node not running unless said otherwise.
 pub struct Composed {
     configuration: XmipConfigurationDocument,
     wires: BTreeMap<&'static str, Wire>,
     at_rest: BTreeMap<&'static str, AtRest>,
+    certificates: Vec<HeldCertificate>,
+    publication: Option<Publication>,
 }
 
 impl Composed {
     /// The node `d` with `tables` after its `[service]`.
     ///
     /// # Panics
-    /// Where the tables do not read as a node's configuration.
+    /// Where the configuration does not read: a test's mistake.
     #[must_use]
     pub fn of(tables: &str) -> Self {
         Self {
             configuration: parse_toml(&format!("{HEAD}{tables}")).expect("parses"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
+            certificates: Vec::new(),
+            publication: None,
         }
+    }
+
+    /// The node running, publishing `publication`.
+    pub fn publishing(mut self, publication: Publication) -> Self {
+        self.publication = Some(publication);
+        self
+    }
+
+    /// The certificate `held` read, after those read before it.
+    pub fn holding(mut self, held: HeldCertificate) -> Self {
+        self.certificates.push(held);
+        self
     }
 
     /// The Location `name`'s wire declared `wire`.
@@ -95,15 +143,26 @@ impl Installation for Composed {
     fn at_rest(&self, domain: &str) -> AtRest {
         self.at_rest.get(domain).copied().unwrap_or(AtRest::Sealed)
     }
+
+    fn certificates(&self) -> Vec<HeldCertificate> {
+        self.certificates.clone()
+    }
+
+    fn publication(&self) -> Result<Publication, String> {
+        self.publication
+            .clone()
+            .ok_or_else(|| "node d does not answer here".to_string())
+    }
 }
 
 /// Hold every regulation of `regulations` to its words, over installations
 /// that reach each kind of finding — Locations on both sides; a database on
 /// a server someone else runs; the audit kept and every domain on the
 /// Storage nodes the node lists: each names each of its requirements once
-/// and cites it, and nothing its title, its requirements or what they find
-/// say judges whether an installation meets it (ADR-0072 clause 8). The one
-/// rule Xmip's own regulations and each regulation module's are held to.
+/// and cites it, nothing its title, its requirements or what they find say
+/// judges whether an installation meets it (ADR-0072 clause 8), and what it
+/// presents says what Xmip does, never what it will (the owner,
+/// 2026-12-09). The one rule each regulation module is held to.
 ///
 /// # Panics
 /// Where one is not, naming it and what it said.
@@ -142,11 +201,15 @@ pub fn held_to_its_words(regulations: &Regulations) {
             }
         }
         // Compliant, conformant and certified, in each of their forms; an
-        // operator certificate is a secret, not a verdict.
+        // operator certificate is a secret, not a verdict. And no "not
+        // yet", no "cannot yet".
         for said in words {
             let lower = said.to_lowercase();
             for verdict in ["complian", "conform", "certifie", "certification"] {
                 assert!(!lower.contains(verdict), "{name}: '{said}' judges");
+            }
+            for promise in ["not yet", "cannot yet", "yet available"] {
+                assert!(!lower.contains(promise), "{name}: '{said}' promises");
             }
         }
     }

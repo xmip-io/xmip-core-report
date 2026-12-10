@@ -7,6 +7,9 @@
 [submodule "assistance-and-access-act"]
 	path = assistance-and-access-act
 	url = https://github.com/xmip-io/xmip-core-report-assistance-and-access-act.git
+[submodule "capacity"]
+	path = capacity
+	url = https://github.com/xmip-io/xmip-core-report-capacity.git
 [submodule "cloud-act"]
 	path = cloud-act
 	url = https://github.com/xmip-io/xmip-core-report-cloud-act.git
@@ -31,6 +34,9 @@
 [submodule "executive-order-12333"]
 	path = executive-order-12333
 	url = https://github.com/xmip-io/xmip-core-report-executive-order-12333.git
+[submodule "expiring"]
+	path = expiring
+	url = https://github.com/xmip-io/xmip-core-report-expiring.git
 [submodule "exposure"]
 	path = exposure
 	url = https://github.com/xmip-io/xmip-core-report-exposure.git
@@ -61,6 +67,9 @@
 [submodule "nis2"]
 	path = nis2
 	url = https://github.com/xmip-io/xmip-core-report-nis2.git
+[submodule "parties"]
+	path = parties
+	url = https://github.com/xmip-io/xmip-core-report-parties.git
 [submodule "pdl"]
 	path = pdl
 	url = https://github.com/xmip-io/xmip-core-report-pdl.git
@@ -70,6 +79,9 @@
 [submodule "safeguard"]
 	path = safeguard
 	url = https://github.com/xmip-io/xmip-core-report-safeguard.git
+[submodule "throughput"]
+	path = throughput
+	url = https://github.com/xmip-io/xmip-core-report-throughput.git
 [submodule "yarovaya-law"]
 	path = yarovaya-law
 	url = https://github.com/xmip-io/xmip-core-report-yarovaya-law.git

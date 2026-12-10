@@ -8,8 +8,11 @@
 //! it (ADR-0068). A Quest reads what it probes and changes nothing: the
 //! actions it offers are the operator's to apply.
 
-use configure::{ConfiguredLocation, XmipConfigurationDocument};
+use configure::{ApplicationSection, Bound, ConfiguredLocation, XmipConfigurationDocument};
+use provision::renewal::Standing;
 use xcore::settings::Applies;
+
+use observe::Publication;
 
 /// A Quest: it probes an installation and returns what it found, the data
 /// a Report presents.
@@ -39,6 +42,77 @@ pub trait Installation {
     /// `audit`, as [`XmipConfigurationDocument::domains`] names it — is kept
     /// at rest, as Xmip Storage reads its table.
     fn at_rest(&self, domain: &str) -> AtRest;
+
+    /// Each certificate the node presents, as whoever composes read it where
+    /// the configuration names it, at the moment it composed (ADR-0034;
+    /// ADR-0072, amendment 2026-12-09): `[operate]`'s, `[provision.receive]`'s
+    /// and `[storage]`'s. None where whoever composes reads no file.
+    fn certificates(&self) -> Vec<HeldCertificate> {
+        Vec::new()
+    }
+
+    /// What the running node publishes of itself now, as its local
+    /// endpoint answers whoever composes (ADR-0072, amendment 2026-12-09):
+    /// what the Throughput and latency and the Capacity Reports read.
+    ///
+    /// # Errors
+    /// Where none is read — the node is not running here, or does not
+    /// answer whoever composes — saying why.
+    fn publication(&self) -> Result<Publication, String> {
+        Err(format!(
+            "what node {} publishes is read from it running, and nothing here reads it",
+            self.configuration().service.node_name
+        ))
+    }
+}
+
+/// A certificate a node presents, as whoever composes the installation
+/// read it at the moment it composed (ADR-0068).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeldCertificate {
+    /// What the node presents it for, the word its health is published
+    /// under: `operate`, `receive`, `storage`.
+    pub presented_for: String,
+    /// The setting naming it: `operate.certificate`.
+    pub setting: String,
+    /// Where it was read: the setting's path, resolved.
+    pub path: String,
+    /// What it says, or why it did not read, in words.
+    pub read: Result<ReadCertificate, String>,
+}
+
+/// What a certificate file's leaf says.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReadCertificate {
+    /// Its subject's common name; empty where it has none.
+    pub subject: String,
+    /// Its serial, in hexadecimal.
+    pub serial: String,
+    /// Its standing at the moment it was read.
+    pub standing: Standing,
+}
+
+/// What the node `configuration` binds: the Applications it binds, read
+/// from the sections it holds, bound as a node starting binds them
+/// (`configure::bind`) — the Receive and Send Locations they put on it, and
+/// the Send Ports and Groups those are reached through.
+///
+/// # Errors
+/// Where what it binds does not read, in the words a node starting by it is
+/// refused in.
+pub fn bound(configuration: &XmipConfigurationDocument) -> Result<Bound, String> {
+    let applications = configuration
+        .xmip_applications
+        .iter()
+        .map(ApplicationSection::application)
+        .collect::<Result<Vec<_>, String>>()?;
+    configure::bind(configuration, &applications).map_err(|problems| {
+        format!(
+            "what node {} binds does not read: {}",
+            configuration.service.node_name,
+            problems.join("; ")
+        )
+    })
 }
 
 /// What a Location's technology declares of its wire.

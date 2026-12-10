@@ -9,33 +9,41 @@
 //! them: whoever composes hands each in (ADR-0072, amendment 2026-12-09).
 //! What every regulation module reads is here: the wire
 //! ([`encryption_in_transit`]), what is kept where ([`kept`]), who holds a
-//! role ([`granted`]) and what Xmip cannot support yet ([`unavailable`]);
-//! the `test-support` feature lends every regulation module the
-//! installation a test composes and the rule its words are held to
-//! (`fixture`). Every Report is in one list, [`catalog::Reports`], each
-//! saying whether it presents data that already exists or what a Quest
-//! probes first, and [`answer`] answers the list and one Report opened as
-//! `xmip_operate.h` section 25 says (ADR-0072, amendment 2026-11-10).
+//! role ([`granted`]) and a requirement a node's configuration says nothing
+//! of ([`outside`]). Every Report is in one list, [`catalog::Reports`],
+//! composed by whatever lists them, each saying whether it presents data
+//! that already exists or what a Quest probes first, and [`answer`]
+//! answers the list and one Report opened as `xmip_operate.h` section 25
+//! says (ADR-0072, amendment 2026-11-10), every opened Report's levels in
+//! one shape, [`sheet`] (amendment 2026-12-09). Each Report of data that
+//! already exists which section 25 reads itself is a module of its own
+//! beneath this one — `xmip-core-report-parties`, `-expiring`,
+//! `-throughput` and `-capacity` (amendment 2026-12-09) — those of what the
+//! running node publishes read through [`published`], and every test, each
+//! regulation module's among them, composes its installation with
+//! [`fixture`] and holds a regulation's words to the rule there.
 
 pub mod answer;
 pub mod catalog;
 pub mod encryption_in_transit;
 pub mod finding;
-#[cfg(any(test, feature = "test-support"))]
 pub mod fixture;
 pub mod granted;
 pub mod kept;
+pub mod outside;
+pub mod published;
 pub mod quest;
 pub mod regulation;
-pub mod unavailable;
+pub mod sheet;
 
-pub use catalog::{Data, Kind, LastProbes, Probe, Report, Reports};
+pub use catalog::{Data, Kind, LastProbes, Listed, Probe, Report, Reports};
 pub use finding::{Action, Behind, Finding, State};
-pub use quest::{AtRest, Installation, Quest, Wire};
+pub use quest::{AtRest, HeldCertificate, Installation, Quest, ReadCertificate, Wire};
 pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,
     Tally,
 };
+pub use sheet::{Line, Sheet};
 
 use std::collections::BTreeMap;
 use xcore::{JourneyId, MessageId};

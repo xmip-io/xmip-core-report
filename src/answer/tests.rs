@@ -2,7 +2,7 @@ use serde_json::{Value, json};
 
 use crate::answer::{NOT_PROBED, NOT_YET, UNREAD, listed, milliseconds, opened, probe_of};
 use crate::catalog::{Data, LastProbes, Probe, Report, Reports};
-use crate::fixture::{Composed, LOCATIONS, Sample};
+use crate::fixture::{Composed, LOCATIONS, Sample, reports};
 use crate::quest::{AtRest, Installation, Wire};
 
 /// The last probe of every Report, the one `took` says or none.
@@ -28,11 +28,12 @@ impl LastProbes for Unread {
     }
 }
 
-/// Every Report, the Regulation Report given a regulation a module adds.
+/// A list as a test composes it, the Regulation Report given a regulation
+/// a module adds.
 fn sampled() -> Reports {
-    let mut reports = Reports::standard();
-    reports.regulate(Box::new(Sample)).expect("taken");
-    reports
+    let mut sampled = reports();
+    sampled.regulate(Box::new(Sample)).expect("taken");
+    sampled
 }
 
 fn list(kept: &dyn LastProbes) -> Value {
@@ -65,10 +66,6 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
     assert_eq!(audit["available"], true);
     assert_eq!(audit["read_by"], "xmip_audit_read_v1");
     assert!(audit.get("expect").is_none() && audit.get("levels").is_none());
-    let parties = named(&list, "Parties");
-    assert_eq!(parties["available"], false);
-    assert_eq!(parties["expect"], NOT_YET);
-    assert!(parties.get("read_by").is_none());
     let regulation = named(&list, "Regulation");
     assert_eq!(regulation["kind"], 1);
     assert_eq!(
@@ -117,7 +114,7 @@ fn last_probes_that_cannot_be_read_leave_every_report_listed_and_say_why() {
     let list = list(&Unread);
     assert_eq!(
         list["reports"].as_array().map(Vec::len),
-        Some(Reports::standard().iter().count())
+        Some(reports().iter().count())
     );
     assert_eq!(list["unread"], "FAILED: the audit could not be read.");
     assert_eq!(named(&list, "Regulation")["expect"], UNREAD);
@@ -126,7 +123,7 @@ fn last_probes_that_cannot_be_read_leave_every_report_listed_and_say_why() {
 
 #[test]
 fn one_report_is_listed_by_its_name_or_refused_naming_those_there_are() {
-    let reports = Reports::standard();
+    let reports = reports();
     let one: Value =
         serde_json::from_str(&listed(&reports, &Kept(None), Some("Audit")).expect("listed"))
             .expect("JSON");
@@ -167,6 +164,8 @@ fn the_regulation_opens_at_its_tally_and_rows_and_one_requirement_in_full() {
         (&json!("Regulation"), &json!("Sample"), &json!("d"))
     );
     assert_eq!(answer["row"], "requirement", "what a row is called");
+    assert_eq!(answer["detail"], "citation", "what its detail is called");
+    assert_eq!(answer["done"], "probed", "what opening it did");
     assert!(
         answer["title"]
             .as_str()
@@ -186,46 +185,53 @@ fn the_regulation_opens_at_its_tally_and_rows_and_one_requirement_in_full() {
         rows.iter()
             .all(|row| row["state"] == "gap" || row["state"] == "evidence")
     );
-    assert!(answer.get("requirement").is_none());
+    assert!(rows.iter().all(|row| {
+        row["detail"]
+            .as_str()
+            .is_some_and(|cited| cited.contains("Article") || cited.starts_with("Chapter"))
+    }));
+    assert!(answer.get("full").is_none());
 
     let transit = open("Regulation", Some("Sample"), Some("Encryption in transit")).expect("one");
-    let requirement = &transit["requirement"];
+    let requirement = &transit["full"];
     assert_eq!(requirement["state"], "gap");
+    assert_eq!(requirement["detail"], "Article 1");
     assert_eq!(
         requirement["behind"][0],
         json!({ "kind": "location", "side": "receive", "name": "in" })
     );
     assert_eq!(requirement["actions"][0]["kind"], "configure");
     assert_eq!(requirement["actions"][0]["setting"], "receive_locations.in");
-    assert_eq!(requirement["actions"][1]["kind"], "not-yet-available");
+    assert_eq!(requirement["actions"][1]["kind"], "outside");
     assert_eq!(transit["rows"], answer["rows"], "the levels above it too");
 
     let rest = open("Regulation", Some("Sample"), Some("Encryption at rest")).expect("one");
     assert_eq!(
-        rest["requirement"]["behind"],
+        rest["full"]["behind"],
         json!([{ "kind": "setting", "key": "runtime.storage", "value": "postgresql" }])
     );
-    assert_eq!(rest["requirement"]["actions"][0]["kind"], "outside");
+    assert_eq!(rest["full"]["actions"][0]["kind"], "outside");
 }
 
 #[test]
 fn a_regulation_named_in_words_opens_and_a_record_is_behind_its_kind() {
     let answer = open("Regulation", Some("Sample"), Some("Nothing sent unasked")).expect("one");
     assert_eq!(answer["parameter"], "Sample");
-    assert_eq!(answer["requirement"]["state"], "evidence");
+    assert_eq!(answer["full"]["state"], "evidence");
     assert_eq!(
-        answer["requirement"]["behind"],
+        answer["full"]["behind"],
         json!([{ "kind": "record", "record": "ADR-0045" }])
     );
-    assert_eq!(answer["requirement"]["actions"], json!([]));
+    assert_eq!(answer["full"]["actions"], json!([]));
 }
 
-/// A Quest a module adds that takes no parameter.
-struct Plain;
+/// A Quest a module adds that takes no parameter, or, `Plain(true)`, a
+/// Report of data that already exists, which section 25 reads.
+struct Plain(bool);
 
 impl Report for Plain {
     fn name(&self) -> &'static str {
-        "Plain"
+        if self.0 { "Kept" } else { "Plain" }
     }
 
     fn covers(&self) -> &'static str {
@@ -233,7 +239,11 @@ impl Report for Plain {
     }
 
     fn data(&self) -> Data<'_> {
-        Data::Quest(Some(self))
+        if self.0 {
+            Data::Read(self)
+        } else {
+            Data::Quest(Some(self))
+        }
     }
 }
 
@@ -262,13 +272,14 @@ impl Probe for Plain {
 
 #[test]
 fn a_quest_a_module_adds_is_opened_through_the_same_answer() {
-    let reports = Reports::standard().with(Box::new(Plain)).expect("added");
+    let reports = reports().with(Box::new(Plain(false))).expect("added");
     let (text, _) = opened(&reports, "Plain", None, None, &installation()).expect("opened");
     let answer: Value = serde_json::from_str(&text).expect("JSON");
     assert_eq!(
         (&answer["report"], &answer["found"], &answer["row"]),
         (&json!("Plain"), &json!(true), &json!("finding"))
     );
+    assert_eq!(answer["done"], "probed");
     assert!(answer.get("parameter").is_none());
     assert!(
         answer.get("tally").is_none() && answer.get("title").is_none(),
@@ -277,6 +288,32 @@ fn a_quest_a_module_adds_is_opened_through_the_same_answer() {
     let refused =
         opened(&reports, "Plain", Some("Sample"), None, &installation()).expect_err("refused");
     assert!(refused.contains("takes no parameter"), "{refused}");
+}
+
+#[test]
+fn a_report_section_25_reads_is_quick_listed_with_its_levels_and_opened_as_read() {
+    let reports = reports().with(Box::new(Plain(true))).expect("added");
+    let list: Value =
+        serde_json::from_str(&listed(&reports, &Kept(Some(9)), Some("Kept")).expect("listed"))
+            .expect("JSON");
+    let entry = &list["reports"][0];
+    assert_eq!(
+        (&entry["kind"], &entry["available"]),
+        (&json!(0), &json!(true))
+    );
+    assert_eq!(entry["row"], "finding");
+    assert_eq!(entry["levels"], json!(["what it found"]));
+    assert!(
+        entry.get("expect").is_none() && entry.get("took_ms").is_none(),
+        "quick: nothing to expect, no probe to time"
+    );
+    assert!(entry.get("read_by").is_none(), "section 25 reads it");
+    let (text, _) = opened(&reports, "Kept", None, None, &installation()).expect("opened");
+    let answer: Value = serde_json::from_str(&text).expect("JSON");
+    assert_eq!(
+        (&answer["done"], &answer["found"]),
+        (&json!("read"), &json!(true))
+    );
 }
 
 #[test]
@@ -311,7 +348,7 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "Regulation",
             Some("Sample"),
             Some("Elsewhere"),
-            "no requirement of Sample is named",
+            "no requirement is named 'Elsewhere'; there are: Encryption in transit",
         ),
     ] {
         let refused = open(report, parameter, row).expect_err("refused");

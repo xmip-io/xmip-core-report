@@ -1,10 +1,9 @@
 use serde_json::json;
-use xcore::StreamId;
 
-use crate::finding::{Behind, Finding, State};
+use crate::finding::{Finding, State};
 use crate::fixture::{Composed, Sample, held_to_its_words};
 use crate::quest::{Installation, Quest};
-use crate::regulation::{Regulation, RegulationQuest, Regulations, Requirement, answered, behind};
+use crate::regulation::{Regulation, RegulationQuest, Regulations, Requirement, answered};
 
 /// A regulation a module adds: one requirement, not applicable anywhere.
 struct Added;
@@ -70,7 +69,7 @@ fn a_second_regulation_of_one_name_is_refused() {
 }
 
 #[test]
-fn the_report_answers_its_tally_in_the_states_words_and_each_behind_its_kind() {
+fn the_report_answers_its_tally_in_the_states_words_and_the_citation_as_detail() {
     let regulations = Regulations::default().with(Box::new(Added)).expect("added");
     let probed = RegulationQuest::of(&regulations, "Added")
         .expect("held")
@@ -84,16 +83,13 @@ fn the_report_answers_its_tally_in_the_states_words_and_each_behind_its_kind() {
             { "state": "not applicable", "count": 1 },
         ])
     );
-    assert_eq!(found["requirement"]["state"], "not applicable");
+    assert_eq!(found["detail"], "citation");
+    assert_eq!(found["full"]["state"], "not applicable");
+    assert_eq!(found["rows"][0]["detail"], found["full"]["detail"]);
     let refused = answered(&probed, Some("Elsewhere")).expect_err("no such row");
-    assert!(refused.contains("there are: Nowhere"), "{refused}");
-    assert_eq!(
-        behind(&Behind::Stream(StreamId::new(1))),
-        json!({ "kind": "stream", "stream": StreamId::new(1).to_string() })
-    );
-    assert_eq!(
-        behind(&Behind::Record("ADR-0045".to_string())),
-        json!({ "kind": "record", "record": "ADR-0045" })
+    assert!(
+        refused.starts_with("no requirement is named 'Elsewhere'; there are: Nowhere"),
+        "{refused}"
     );
 }
 

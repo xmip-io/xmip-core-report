@@ -13,14 +13,18 @@ icon and a Probing report icon, not the text*; ADR-0072, amendments
 2026-11-10 and 2026-11-12):
 
 - **Report** — it presents data that already exists: what Xmip keeps, read
-  as it is.
+  as it is, at the view that presents it or by the runtime itself where no
+  view does (ADR-0072, amendment 2026-12-09).
 - **Probing report** — it presents what a Quest probes first. Its entry shows
   how long its last probe took, as the time to expect, or that it has not
   been probed yet.
 
 Which a Report is follows from what it holds, never from its name. An
-entry not built yet is listed and says *not yet available*. The list is
-`Reports` in `src/catalog.rs`; a module adds a Report or a Quest to it.
+entry not built yet is listed and says *not yet available*. The list's
+seam is `Reports` in `src/catalog.rs`; Xmip's own list is composed above
+the Reports, by xmip-core-operate (`src/reports.rs`), which carries it into
+the runtime's list; each Report built is a module of its own, and a module
+adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 
 ## The list
 
@@ -28,10 +32,10 @@ entry not built yet is listed and says *not yet available*. The list is
 | --- | --- | --- | --- |
 | Audit | Report | What every Xmip program recorded, with each record's severity (information, warning or error), action and phase, over a time range. | Yes, presented by the audit's reader (`xmip_audit_read_v1`) |
 | Dead Message Queue (DMQ) | Report | The Messages no Subscription matched, kept in each node's Dead Message Queue. | Yes (`xmip_dead_messages_v1`) |
-| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Not yet: the nodes measure it; no reader presents it as a Report |
-| Capacity | Report | Each Storage node's size, each queue's depth, and how fast each grows. | Not yet |
-| Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Not yet |
-| Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Not yet: no reader presents them; the Topology draws them |
+| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Yes, read by section 25 itself from the running node: [xmip-core-report-throughput](../throughput/README.md) |
+| Capacity | Report | Each Storage node's size and how fast it grows, the room left beside it, and each queue's depth. | Yes, read by section 25 itself from the running node: [xmip-core-report-capacity](../capacity/README.md) |
+| Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself: [xmip-core-report-expiring](../expiring/README.md) |
+| Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Not yet |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
@@ -88,6 +92,20 @@ for it. It presents what the rules found and never says an installation
 complies (ADR-0072 clause 8; ADR-0022, amendment 2026-11-10). Its Quest is
 not built yet.
 
+## The Reports each module of its own reads
+
+Each Report section 25 reads itself is a module of its own beneath this
+one, and its README says what it reads, how it reads it and how it is
+opened (ADR-0072, amendment 2026-12-09):
+
+- Throughput and latency:
+  [xmip-core-report-throughput](../throughput/README.md), with the time
+  from a document's drop to its arrival as the sending node measures it.
+- Capacity: [xmip-core-report-capacity](../capacity/README.md).
+- Parties: [xmip-core-report-parties](../parties/README.md).
+- Expiring certificates and secrets:
+  [xmip-core-report-expiring](../expiring/README.md).
+
 ## The Regulation Report
 
 It presents what the Regulation Quest probes: the first Quest, and the
@@ -123,8 +141,9 @@ It reads at three levels (the owner, 2026-11-08):
 node's configuration says today — encryption at rest from the data domains
 and `[store]`, encryption on each Receive and Send Location's wire as its
 technology declares it, and the audit — and shows each requirement Xmip
-cannot support yet as a gap whose action is *not yet available in Xmip*:
-how long data is kept (a node reads no retention window), erasure and
+does not close itself as a gap whose action says what closes it outside
+Xmip today (ADR-0072, amendment 2026-12-09): how long data is kept (a node
+reads no retention window), erasure and
 finding one data subject's data, masking personal data in logs and traces,
 declaring the flows that carry personal data, and transfers outside the
 European Union. ADR-0072 lists the nine with their articles.
@@ -132,8 +151,8 @@ European Union. ADR-0072 lists the nine with their articles.
 **The other five.** PDL probes who holds a role on the node, the audit and
 the wire, and shows patient-level logging, the five years and multifactor
 authentication as gaps; the AI Act shows which flows reach an AI system,
-and which carry its output, as gaps not yet available, and the deployer's
-literacy, oversight, monitoring and logs as gaps closed outside Xmip. The
+and which carry its output, and the deployer's literacy, oversight,
+monitoring and logs, as gaps closed outside Xmip. The
 CLOUD Act, e-Evidence and the Data Act's Article 32 put their duties on
 providers, so the Quest probes an installation's exposure to them with four
 requirements written once (`xmip-core-report-exposure`), each regulation
@@ -158,7 +177,10 @@ Report that cannot be opened before the file is read and a table whose
 storage names none its database is kept on as a node starting is refused;
 no transport declares its wire yet, so every Location is a gap (ADR-0072
 Open 1). Its answer holds the tally as each state's words and count and
-says what a row is called, so no surface keeps either. The
+says what a row and its detail are called, so no surface keeps either.
+Every Report the runtime opens answers in that one shape, the tally, a row
+per item with its detail and one row in full, and says whether it was read
+or probed (ADR-0072, amendment 2026-12-09). The
 command line opens it as `xmip report Regulation --configuration <path>
 --parameter GDPR [--row <requirement>]`, a name holding a space quoted
 (`--parameter 'CLOUD Act'`), and PowerShell as `Get-XmipReport
@@ -168,5 +190,6 @@ sliced for; both list every Report as `xmip report` and `Get-XmipReport`.
 The GUI's Reports view lists every Report at `/reports` and opens this one
 at `/reports?report=Regulation`, then `&parameter=GDPR`, then
 `&row=<requirement>`; the desktop probes the `cluster.xmip` it edits, on
-the node its `gui.toml` configures or the one `&node=` names, and the web
-host, which edits none, says where its Quest probes.
+the node its `gui.toml` configures or the one `&node=` names, a web host
+the one its `gui.toml` names as `ClusterConfiguration`, and a web host that
+names none says where its Quest probes.
