@@ -25,8 +25,7 @@ impl Composed {
                   its mistake"
     )]
     pub fn sliced(cluster: &str, node: &str, firewall: Option<&str>) -> Self {
-        let firewall =
-            firewall.map(|text| Firewall::read(text).expect("the firewall should read"));
+        let firewall = firewall.map(|text| Firewall::read(text).expect("the firewall should read"));
         Self {
             cluster: Some(cluster.to_owned()),
             crossings: every_crossing(cluster, firewall.as_ref())
