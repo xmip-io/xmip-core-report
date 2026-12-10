@@ -153,15 +153,23 @@ tells = "proxy-protocol"
     )
 }
 
-/// The rows of `found`, each as its node, direction, other side, proxy,
+/// The rows `found`, each as its node, direction, other side, proxy,
 /// verdict and probe.
-fn said(found: &Value) -> Vec<[String; 6]> {
-    let keys = ["node", "direction", "peer", "proxy", "verdict", "probed"];
-    found["rows"]
-        .as_array()
-        .expect("rows")
+fn said(found: &[Found]) -> Vec<[String; 6]> {
+    found
         .iter()
-        .map(|row| keys.map(|key| row[key].as_str().unwrap_or_default().to_string()))
+        .map(|Found { judged, probed }| {
+            let crossing = &judged.crossing;
+            [
+                crossing.node.as_str(),
+                crossing.direction.word(),
+                crossing.peer.as_str(),
+                judged.verdict.proxy().unwrap_or_default(),
+                judged.verdict.words(),
+                probed.words(),
+            ]
+            .map(str::to_string)
+        })
         .collect()
 }
 
@@ -175,7 +183,7 @@ fn every_crossing_is_reached_or_accepted_within_the_settings_and_probed_through_
     let installation = Composed::sliced(&cluster(&names, true), sending, Some(&firewall(&names)))
         .proxies(&settings(&names))
         .met(inspected);
-    let found = ProxyReport.open(&installation, None, None).expect("opened");
+    let found = ProxyQuest.probe(&installation);
     let row = |node: &str, (direction, peer, proxy), verdict, probed| {
         [node, direction, peer, proxy, verdict, probed].map(str::to_string)
     };
@@ -200,46 +208,29 @@ fn every_crossing_is_reached_or_accepted_within_the_settings_and_probed_through_
             ),
         ]
     );
-    let blocked = &found["rows"][0];
-    assert_eq!(blocked["said_by"], "the infrastructure's settings");
-    assert!(
-        blocked["says"]
-            .as_str()
-            .is_some_and(|says| says.contains("PRX1, which bars it")),
-        "{blocked}"
-    );
-    let tally = found["tally"].as_array().expect("a tally");
-    assert_eq!(tally.len(), Verdict::WORDS.len() + Probed::WORDS.len());
+
+    let answer = ProxyReport.open(&installation, None, None).expect("opened");
+    assert_eq!(answer["detail"], "probed");
+    let tally = answer["tally"].as_array().expect("a tally");
+    assert_eq!(tally.len(), Verdict::WORDS.len());
     assert_eq!(tally[0], json!({ "state": "blocked", "count": 1 }));
-    assert_eq!(
-        tally[Verdict::WORDS.len()],
-        json!({ "state": another, "count": 2 })
-    );
-    let keys: Vec<&str> = found["columns"]
-        .as_array()
-        .expect("columns")
-        .iter()
-        .filter_map(|column| column["key"].as_str())
-        .collect();
-    assert_eq!(
-        keys,
-        [
-            "node",
-            "direction",
-            "protocol",
-            "place",
-            "peer",
-            "proxy",
-            "said_by",
-            "verdict",
-            "probed"
-        ]
-    );
-    let every = found["rows"].as_array().expect("rows");
+    let lines = answer["rows"].as_array().expect("rows");
+    for (line, one) in lines.iter().zip(&found) {
+        assert_eq!(
+            (&line["detail"], &line["state"]),
+            (&json!(one.probed.words()), &json!(one.judged.verdict.words()))
+        );
+    }
+    let blocked = lines[0]["name"].as_str().expect("a name");
+    let full = &ProxyReport
+        .open(&installation, None, Some(blocked))
+        .expect("in full")["full"];
+    let says = full["says"].as_str().unwrap_or_default();
     assert!(
-        every
-            .iter()
-            .all(|row| keys.iter().all(|key| row.get(*key).is_some()))
+        says.contains("PRX1, which bars it")
+            && says.contains("its proxy PRX1")
+            && says.ends_with("said by the infrastructure's settings"),
+        "{full}"
     );
 }
 
@@ -251,23 +242,22 @@ fn without_settings_nothing_is_judged_and_the_title_says_so() {
         &names.sending,
         Some(&firewall(&names)),
     );
-    let found = ProxyReport.open(&installation, None, None).expect("opened");
-    let verdicts: Vec<String> = said(&found).into_iter().map(|row| row[4].clone()).collect();
+    let verdicts: Vec<String> = said(&ProxyQuest.probe(&installation))
+        .into_iter()
+        .map(|row| row[4].clone())
+        .collect();
     assert_eq!(verdicts, ["not declared"; 3]);
+    let found = ProxyReport.open(&installation, None, None).expect("opened");
     let title = found["title"].as_str().expect("a title");
     assert!(title.ends_with(UNDECLARED), "{title}");
 }
 
 #[test]
-fn it_is_opened_through_the_list_beside_the_firewall_with_no_parameter_and_no_row() {
+fn it_is_opened_through_the_list_with_no_parameter() {
     let names = names();
-    let reports = Reports::standard();
-    let listed: Vec<&str> = reports.iter().map(|held| held.name()).collect();
-    let firewall_at = listed.iter().position(|name| *name == "Firewall");
-    assert_eq!(
-        listed.iter().position(|name| *name == NAME),
-        firewall_at.map(|at| at + 1)
-    );
+    let reports = Reports::default()
+        .with(Box::new(ProxyReport))
+        .expect("held");
     let probe = probe_of(&reports, NAME, None).expect("available");
     assert!(probe.parameter().is_none());
     let installation =
@@ -279,5 +269,8 @@ fn it_is_opened_through_the_list_beside_the_firewall_with_no_parameter_and_no_ro
         (&json!(NAME), &json!(names.receiving), &json!("crossing"))
     );
     let refused = opened(&reports, NAME, None, Some("any"), &installation).expect_err("no row");
-    assert!(refused.starts_with("REFUSED:"), "{refused}");
+    assert!(
+        refused.starts_with("REFUSED:") && refused.contains("no crossing is named 'any'"),
+        "{refused}"
+    );
 }

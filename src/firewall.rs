@@ -13,15 +13,18 @@
 //! refused, and the last. Each row comes to a [`State`] — refused,
 //! undeclared, unused, used, closed, not declared or not counted — and the
 //! rows are set out in that order, so what Xmip knocked on and was refused,
-//! and what it reached with no opening naming it, come first. It reads at
-//! two levels: the cluster's nodes with their tally, and a row per
-//! crossing, each in full.
+//! and what it reached with no opening naming it, come first. It answers as
+//! every opened Report does, a [`Sheet`] (amendment 2026-12-09): the
+//! cluster's nodes with their tally, a row per crossing, its detail what
+//! the firewall declares of it, and one crossing in full, the figures the
+//! nodes counted behind it.
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::answer::columns;
 use crate::catalog::{Data, Probe, Report};
+use crate::finding::Behind;
 use crate::quest::{Installation, Quest};
+use crate::sheet::{Line, Sheet};
 
 mod found;
 
@@ -36,63 +39,30 @@ pub const UNDECLARED: &str = "no firewall is declared beside the cluster's file"
 /// Why nothing is counted where no publication was handed in.
 pub const UNCOUNTED: &str = "no publication was given, so no attempt is counted";
 
-/// Its levels: each row is already in full, so there is no third.
+/// What a row of the Firewall Report, and of the Proxy Report beside it,
+/// is.
+pub const ROW: &str = "crossing";
+
+/// What a row's detail is called: what the firewall declares of it.
+const DETAIL: &str = "firewall";
+
+/// Its levels.
 const LEVELS: &[&str] = &[
     "the cluster's nodes, with a tally of each state",
-    "a row per crossing, in full",
+    "a row per crossing",
+    "one crossing in full",
 ];
 
-/// The columns of a row, in order: the member, its heading, what it means.
-const COLUMNS: [(&str, &str, &str); 10] = [
-    ("node", "Node", "The node that opens or reaches"),
-    (
-        "direction",
-        "Direction",
-        "Inbound: the other side reaches the node. Outbound: the node reaches the other side",
-    ),
-    (
-        "protocol",
-        "Protocol",
-        "What crosses: tcp, the protocol a Location's opening declares, or the scheme of the \
-         address an attempt crossed to",
-    ),
-    (
-        "place",
-        "Port or path",
-        "The TCP port, or the path a file-based Location touches",
-    ),
-    (
-        "peer",
-        "Other side",
-        "The node or far end on the other side",
-    ),
-    (
-        "firewall",
-        "Firewall",
-        "What the firewall declares of it: open, closed or not declared",
-    ),
-    (
-        "attempts",
-        "Attempts",
-        "How many times Xmip attempted it; empty where its attempts are not counted",
-    ),
-    (
-        "refused",
-        "Refused",
-        "How many of the attempts were refused; empty where they are not counted",
-    ),
-    (
-        "last",
-        "Last attempt",
-        "When Xmip last attempted it, in UTC; empty where it never did",
-    ),
-    (
-        "state",
-        "State",
-        "Refused, undeclared (attempted, no opening names it), unused (open, never attempted), \
-         used, closed (shut, never attempted), not declared, or not counted",
-    ),
-];
+/// Every state's words, in the order a tally counts them.
+const STATES: [&str; State::ALL.len()] = {
+    let mut words = [""; State::ALL.len()];
+    let mut at = 0;
+    while at < words.len() {
+        words[at] = State::ALL[at].words();
+        at += 1;
+    }
+    words
+};
 
 /// The Firewall Quest.
 #[derive(Clone, Copy, Debug, Default)]
@@ -143,7 +113,7 @@ impl Probe for FirewallReport {
     }
 
     fn row(&self) -> &'static str {
-        "crossing"
+        ROW
     }
 
     fn levels(&self) -> &[&str] {
@@ -156,27 +126,23 @@ impl Probe for FirewallReport {
         _: Option<&str>,
         row: Option<&str>,
     ) -> Result<Value, String> {
-        if let Some(row) = row {
-            return Err(format!(
-                "the {NAME} Report shows each crossing in full in its rows and opens none \
-                 further, '{row}' included"
-            ));
-        }
         installation.crossings().map_err(str::to_string)?;
-        Ok(answered(
+        answered(
             (
                 installation.firewall().is_some(),
                 installation.attempted().is_some(),
             ),
             &FirewallQuest.probe(installation),
-        ))
+        )
+        .answered(row)
     }
 }
 
-/// What the Firewall Quest found: its title, saying whether a firewall was
-/// `declared` and the attempts `counted`, a tally of each state's words and
-/// count, the columns, and a row per crossing.
-fn answered((declared, counted): (bool, bool), found: &[Found]) -> Value {
+/// What the Firewall Quest found, as every opened Report answers: its
+/// title, saying whether a firewall was `declared` and the attempts
+/// `counted`, and a row per crossing, its detail what the firewall
+/// declares of it.
+fn answered((declared, counted): (bool, bool), found: &[Found]) -> Sheet {
     let mut title =
         "Every crossing the cluster's nodes make, open or closed, and what Xmip attempted"
             .to_string();
@@ -185,28 +151,63 @@ fn answered((declared, counted): (bool, bool), found: &[Found]) -> Value {
             title = format!("{title}; {why}");
         }
     }
-    let tally: Vec<Value> = State::ALL
-        .iter()
-        .map(|state| {
-            let count = found.iter().filter(|one| one.state == *state).count();
-            json!({ "state": state.words(), "count": count })
-        })
-        .collect();
-    let rows: Vec<Value> = found
-        .iter()
-        .map(|one| {
-            let counted = one.counted.as_ref();
-            json!({
-                "node": one.node, "direction": one.direction, "protocol": one.protocol,
-                "place": one.place, "peer": one.peer, "firewall": one.declared.words(),
-                "attempts": counted.map(|counted| counted.attempts),
-                "refused": counted.map(|counted| counted.refused),
-                "last": counted.and_then(Counted::last),
-                "state": one.state.words(), "says": one.says,
-            })
-        })
-        .collect();
-    json!({ "title": title, "tally": tally, "columns": columns(&COLUMNS), "rows": rows })
+    Sheet {
+        title,
+        row: ROW,
+        detail: DETAIL,
+        states: &STATES,
+        lines: unique(found.iter().map(line).collect()),
+    }
+}
+
+/// One row: the crossing by its name, what the firewall declares of it,
+/// its state, and in full the figures the nodes counted across it and
+/// when it was last attempted.
+fn line(one: &Found) -> Line {
+    let mut says = one.says.clone();
+    let mut behind = Vec::new();
+    if let Some(counted) = one.counted {
+        behind.push(Behind::figure(&one.node, "attempts", counted.attempts));
+        behind.push(Behind::figure(&one.node, "refused", counted.refused));
+        if let Some(last) = counted.last() {
+            says = format!("{says}; last attempted {last}");
+        }
+    }
+    Line {
+        name: crossing(&one.node, one.direction, &one.protocol, &one.place, &one.peer),
+        detail: one.declared.words().to_string(),
+        state: one.state.words(),
+        says,
+        behind,
+        actions: Vec::new(),
+    }
+}
+
+/// A crossing's name, as the Firewall and the Proxy Reports name a row:
+/// the node, its direction, the protocol, the port or path, and the other
+/// side, each said where it is known.
+#[must_use]
+pub fn crossing(node: &str, direction: &str, protocol: &str, place: &str, peer: &str) -> String {
+    [node, direction, protocol, place, peer]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// `lines` with every name unique, as a row is opened by its name: a name
+/// taken before is said again with its count, `(2)`.
+#[must_use]
+pub fn unique(mut lines: Vec<Line>) -> Vec<Line> {
+    let mut taken = std::collections::BTreeMap::<String, usize>::new();
+    for line in &mut lines {
+        let count = taken.entry(line.name.clone()).or_default();
+        *count += 1;
+        if *count > 1 {
+            line.name = format!("{} ({count})", line.name);
+        }
+    }
+    lines
 }
 
 #[cfg(test)]

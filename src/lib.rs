@@ -4,50 +4,55 @@
 //! A [`ReportRecord`] is a typed record a [`ReportDataSink`] receives. A
 //! [`quest::Quest`] probes an [`quest::Installation`] for data a Report
 //! presents; the first is the Regulation Quest ([`regulation`]), its
-//! regulation a parameter: GDPR ([`gdpr`]), PDL ([`pdl`]), the CLOUD Act
-//! ([`cloud_act`]), e-Evidence ([`e_evidence`]), the Data Act
-//! ([`data_act`]) and the AI Act ([`ai_act`]). Requirements more than one
-//! regulation asks are probed once: [`exposure`], [`encryption_in_transit`]
-//! and [`unavailable`], reading what is kept where from [`kept`]. The second
-//! is the Firewall Quest ([`firewall`]): every crossing the cluster's nodes
-//! make, open or closed, beside what Xmip attempted across each (ADR-0072,
-//! amendment 2026-12-08); beside it the Proxy Quest ([`proxy`]): each of
-//! those crossings reached or accepted within the proxy settings, and
-//! probed through its proxy (ADR-0078). Every Report is in one list,
-//! [`catalog::Reports`], each saying whether it presents data that already
-//! exists or what a Quest probes first, and [`answer`] answers the list and
-//! one Report opened as `xmip_operate.h` section 25 says (ADR-0072,
-//! amendment 2026-11-10).
+//! regulation a parameter. Each regulation is a module of its own,
+//! xmip-core-report-gdpr and its siblings, and this crate names none of
+//! them: whoever composes hands each in (ADR-0072, amendment 2026-12-09).
+//! What every regulation module reads is here: the wire
+//! ([`encryption_in_transit`]), what is kept where ([`kept`]), who holds a
+//! role ([`granted`]) and a requirement a node's configuration says nothing
+//! of ([`outside`]). The second is the Firewall Quest ([`firewall`]): every
+//! crossing the cluster's nodes make, open or closed, beside what Xmip
+//! attempted across each (amendment 2026-12-08); beside it the Proxy Quest
+//! ([`proxy`]): each of those crossings reached or accepted within the
+//! proxy settings, and probed through its proxy (ADR-0079). Every Report is
+//! in one list, [`catalog::Reports`], composed by whatever lists them, each
+//! saying whether it presents data that already exists or what a Quest
+//! probes first, and [`answer`] answers the list and one Report opened as
+//! `xmip_operate.h` section 25 says (ADR-0072, amendment 2026-11-10), every
+//! opened Report's levels in one shape, [`sheet`] (amendment 2026-12-09).
+//! Each Report of data that already exists which section 25 reads itself
+//! is a module of its own beneath this one — `xmip-core-report-parties`,
+//! `-expiring`, `-throughput` and `-capacity` (amendment 2026-12-09) —
+//! those of what the running node publishes read through [`published`],
+//! and every test, each regulation module's among them, composes its
+//! installation with [`fixture`] and holds a regulation's words to the rule
+//! there.
 
-pub mod ai_act;
 pub mod answer;
 pub mod catalog;
-pub mod cloud_act;
-pub mod data_act;
-pub mod e_evidence;
 pub mod encryption_in_transit;
-pub mod exposure;
 pub mod finding;
 pub mod firewall;
-#[cfg(test)]
-mod fixture;
-pub mod gdpr;
+pub mod fixture;
+pub mod granted;
 pub mod kept;
-pub mod pdl;
+pub mod outside;
 pub mod proxy;
+pub mod published;
 pub mod quest;
 pub mod regulation;
-pub mod unavailable;
+pub mod sheet;
 
-pub use catalog::{Data, Kind, LastProbes, Probe, Report, Reports};
+pub use catalog::{Data, Kind, LastProbes, Listed, Probe, Report, Reports};
 pub use finding::{Action, Behind, Finding, State};
 pub use firewall::{FirewallQuest, FirewallReport};
 pub use proxy::{ProxyQuest, ProxyReport};
-pub use quest::{AtRest, Installation, Quest, Wire};
+pub use quest::{AtRest, HeldCertificate, Installation, Quest, ReadCertificate, Wire};
 pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,
     Tally,
 };
+pub use sheet::{Line, Sheet};
 
 use std::collections::BTreeMap;
 use xcore::{JourneyId, MessageId};
