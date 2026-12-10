@@ -34,20 +34,22 @@ provision = { workspace = true }
 observe = { workspace = true }
 node = { workspace = true }
 # The firewall a cluster's file names beside it, and every crossing each
-# node makes behind it, open, closed or not declared, which the Firewall
-# Quest presents (ADR-0072, amendments 2026-12-08 and 2026-12-09).
-# xfirewall, because the Firewall Quest is this crate's module `firewall`.
+# node makes behind it, open, closed or not declared: the firewall's part
+# of the Firewall & Proxy Report (ADR-0072, amendments 2026-12-08,
+# 2026-12-09 and 2026-12-10). xfirewall, because the Report is this crate's
+# module `firewall`.
 xfirewall = { workspace = true }
 # The proxy settings a cluster's environment declares beside its file and
 # each node's own, every crossing judged within them, reach or accept, and
-# probed through its proxy, which the Proxy Quest presents (ADR-0079).
-# xproxy, because the Proxy Quest is this crate's module `proxy`.
+# probed through its proxy: the proxy's part of the same Report (ADR-0079).
+# xproxy, as the workspace names xmip-core-proxy beside the proxy library.
 xproxy = { workspace = true }
 # When a crossing was last attempted, as RFC 3339 in UTC.
 codec = { workspace = true }
 
 [dev-dependencies]
-# The test cluster, whose nodes the Firewall Quest's tests are written with.
+# The test cluster, whose nodes the Firewall & Proxy Quest's tests are
+# written with.
 configure = { workspace = true, features = ["test-support"] }
 
 [lints]

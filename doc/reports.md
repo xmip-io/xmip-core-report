@@ -37,8 +37,7 @@ adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 | Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself: [xmip-core-report-expiring](../expiring/README.md) |
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
-| Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Yes, below |
-| Proxy | Probing report | Every crossing the cluster's nodes make, reached or accepted within the proxy settings: through a proxy, blocked, bypassing it or directly; and each probed through its proxy, the far end's certificate its own or an inspecting proxy's. | Yes, below |
+| Firewall & Proxy | Probing report | Every crossing a node makes or accepts, open or blocked, by the firewall, the proxy or both, and why; what Xmip attempted across it; and, through a proxy, the far end's certificate, its own or an inspecting proxy's. | Yes, below |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Not yet |
 | Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Not yet |
 | Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Not yet: decided (ADR-0072, amendment 2026-11-11) |
@@ -56,8 +55,9 @@ taken out of the list on 2026-11-12 (the owner, the same day: *let's
 reflect over what is actually needed. Compile Time we can drop*; ADR-0072,
 amendment 2026-11-12).
 
-Two are mandatory: the Firewall Report and the Security Report, whose
-identity and isolation ADR-0022 clause 5 requires. A security review board asks for the first
+Two are mandatory: the Firewall & Proxy Report and the Security Report,
+whose identity and isolation ADR-0022 clause 5 requires. A security review
+board asks for the first
 before Xmip is permitted onto a network, and an auditor for the second
 after something has gone wrong; neither knows to ask for a report by name,
 and a report that must be requested before it exists is a report nobody
@@ -72,78 +72,49 @@ for one node. Probing reads and changes nothing, so every role may probe;
 each probe is recorded in the audit with how long it took, and the newest
 record of each Report is the time its entry shows.
 
-## The Firewall Report
+## The Firewall & Proxy Report
 
 A security review board asks for it before Xmip is permitted onto a
-network. It is derived, never authored: every TCP and UDP port,
-every path a file-based Location touches and every protocol exposed,
-inbound and outbound, computable from the Receive and Send Locations and
-their transports' configuration. A hand-written network document describes
-what someone believed the estate did when they wrote it, which is the
-failure mode this replaces.
+network, and a user, a developer or an operator asks what is blocked and
+why. The owner, 2026-12-10: *A user, developer, operator just wants to know
+what is blocked and why. Firewall or Proxy*; and, naming it, *Firewall &
+Proxy report, please keep things short and singular* (ADR-0072, amendment
+2026-12-10). It is derived, never authored: every TCP and UDP port, every
+path a file-based Location touches and every protocol exposed, inbound and
+outbound, computable from the Receive and Send Locations and their
+transports' configuration. A hand-written network document describes what
+someone believed the estate did when they wrote it, which is the failure
+mode this replaces.
 
-Its Quest, `FirewallQuest` (`firewall.rs`; ADR-0072, amendment
-2026-12-08; the owner, 2026-12-08: *For sure the investigating firewall
-report has to be there*; *Open and closed, what are Xmip banging*), takes
-no parameter and probes every node of the cluster whose file it is opened
-over. Each **crossing** a node makes is a row — inbound first, its operate
-listener, its Storage listener where it keeps Xmip Storage and each
-Receive Location placed on it; then each operate listener and Storage node
-it reaches and each Send Port placed on it — named by its node, direction,
-protocol, port or path and other side, its detail what the firewall
-declares, and in full what the runtime says of it, the attempts and
-refused behind it as the figures the nodes counted, and the last attempt.
-The firewall is the one the cluster's file names in
-`[environment] firewall`, read from beside it (`xmip-core-firewall`, the
-one check the System Tests' far ends enforce): *open* where an opening lets
-the crossing through, or it stays inside the cluster; *closed* where none
-does, a Location behind the firewall shown once for every far end of its
-side; *not declared* where no firewall or no far end is named. The
-attempts are what the nodes published (`observe::Crossing`): each node
-counts a send as its transport is tried, refused where the operating
-system or a firewall refused it on its way, and a Stream as it arrives,
-and carries the counts in Xmip Storage with the commits it makes anyway.
-A row comes to one state, in the order the rows are set out:
+Its Quest, `FirewallQuest` (`firewall.rs`; ADR-0072, amendments
+2026-12-08 and 2026-12-10; ADR-0079), takes no parameter and probes every
+node of the cluster whose file it is opened over. Each **crossing** a node
+makes or accepts is a row — inbound first, its operate listener, its
+Storage listener where it keeps Xmip Storage and each Receive Location
+placed on it; then each operate listener and Storage node it reaches and
+each Send Port placed on it — named by its node, direction, protocol, port
+or path and other side. Each answers three things:
 
-- *refused*: attempted and refused at least once;
-- *undeclared*: attempted with no opening naming it, or at a place no
-  crossing of the file is at, which is a row of its own;
-- *unused*: open, never attempted;
-- *used*: open, attempted, never refused;
-- *closed*: shut, never attempted;
-- *not declared*: nothing declared, never attempted;
-- *not counted*: a crossing inside the cluster, which no node counts, or
-  every row where no publication was handed in.
+- **Open or blocked**, its state, in the order the rows are set out and
+  tallied: *blocked by firewall and proxy*; *blocked by firewall*;
+  *blocked by proxy*; *refused*, where neither shuts it and it was refused
+  on its way at least once; *open*; *not declared*, where neither the
+  firewall nor the proxy settings declare anything of it.
+- **What blocks it**: the firewall, the proxy, or both.
+- **Why**, its cause, the detail beside it: what the firewall declares and
+  what the proxy settings say, as `firewall closed, proxy reached
+  directly`.
 
-It answers as every opened Report does, at three levels: the cluster's
-nodes, with a tally of the seven; a row per crossing; and one crossing in
-full. The
-command line opens it as `xmip report Firewall --configuration <path>
---node <node> --publication <path>`, PowerShell as `Get-XmipReport -Name
-Firewall -Configuration <path> -Node <node> -Publication <path>`, both
-taking a publication's file, and the Reports view at
-`/reports?report=Firewall` with the publication it follows. An inbound
-attempt the machine's own firewall drops never reaches a node, so it is
-counted nowhere yet (open problem 465). The Reference Environment's
-firewall is
-`test/core/system-test/configuration/reference-environment-firewall.toml`
-(ADR-0028, amendment 2026-12-08).
-
-## The Proxy Report
-
-Beside the Firewall Report, over the same crossings (the owner,
-2026-12-09: *Firewall reporting is crucial. Another report adjacent to
-firewall is Proxy*; *Xmip may reach, but firewall and proxy settings make
-the rules for reach of Xmip*; *Reach or accept*; ADR-0079). Its Quest,
-`ProxyQuest` (`proxy.rs`), takes no parameter and judges every crossing
-each node of the cluster makes within the proxy settings: the
-infrastructure's, which on machines are the platform's and the
-environment's and which the file the cluster's file names in
+The firewall is the one the cluster's file names in `[environment]
+firewall`, read from beside it (`xmip-core-firewall`, the one check the
+System Tests' far ends enforce): *open* where an opening lets the crossing
+through, or it stays inside the cluster; *closed* where none does, a
+Location behind the firewall shown once for every far end of its side;
+*not declared* where no firewall or no far end is named. The proxy
+settings are the infrastructure's, which on machines are the platform's
+and the environment's and which the file the cluster's file names in
 `[environment] proxy` stands in for, and each node's own `[proxy]` where
-IT named a proxy there (`xmip-core-proxy`). A row is a crossing, named as
-the Firewall Report names it, its detail what its probe met and in full
-the proxy it crosses and who said the settings, and comes to one verdict,
-its state, in the order the rows are set out:
+IT named a proxy there (`xmip-core-proxy`):
 
 - **Reach**, outbound: *blocked* by the proxy; *not through its proxy*,
   where the node's `[proxy]` lets past what the infrastructure puts
@@ -156,17 +127,38 @@ its state, in the order the rows are set out:
   *trusted, unused*.
 - *inside the cluster*, and *not declared* where no settings are.
 
-Each crossing through a proxy is probed through it from where the Report
-is composed: *proxy unreachable*, *tunnel refused*, *tunnel opened*, or
-*tunnel opened, certificate another's*, where the far end's certificate
-is not the Party's own, as an inspecting proxy's is, which the Report
-flags; *not probed* where no proxy is crossed. The tally counts each
-verdict. It reads at the Firewall Report's three levels.
-The command line opens it as `xmip report Proxy --configuration <path>
---node <node>`, PowerShell as `Get-XmipReport -Name Proxy -Configuration
-<path> -Node <node>`, and the Reports view at `/reports?report=Proxy`. The
-probe asks the proxy for the crossing's port or its protocol's own (open
-problem 478). The Reference Environment's stand-in is
+Within a state, the crossings to the far ends come before those inside the
+cluster, each in the order the cluster's file makes them. The
+attempts are what the nodes published (`observe::Crossing`): each node
+counts a send as its transport is tried, refused where the operating
+system or a firewall refused it on its way, and a Stream as it arrives,
+and carries the counts in Xmip Storage with the commits it makes anyway;
+an attempt at a place no crossing of the file is at is a row of its own.
+
+It answers as every opened Report does, at three levels: the cluster's
+nodes, with a tally of the six states; a row per crossing; and one
+crossing in full — what the firewall declares and the proxy settings say,
+the proxy it crosses and who said the settings, the attempts and refused
+behind it as the figures the nodes counted, and the last attempt. The
+crossing opened in full, where it goes through a proxy, is probed through
+it from where the Report is composed: *proxy unreachable*, *tunnel
+refused*, *tunnel opened*, or *tunnel opened, certificate another's*,
+where the far end's certificate is not the Party's own, as an inspecting
+proxy's is. The list answers from what is declared and counted, and
+probes nothing; the probe asks the proxy for the crossing's port or its
+protocol's own (open problem 478).
+
+The command line opens it as `xmip report 'Firewall & Proxy'
+--configuration <path> --node <node> --publication <path>`, PowerShell as
+`Get-XmipReport -Name 'Firewall & Proxy' -Configuration <path> -Node
+<node> -Publication <path>`, both taking a publication's file, a name
+holding a space and an ampersand quoted, and the Reports view at
+`/reports?report=Firewall%20%26%20Proxy` with the publication it follows.
+An inbound attempt the machine's own firewall drops never reaches a node,
+so it is counted nowhere yet (open problem 465). The Reference
+Environment's firewall is
+`test/core/system-test/configuration/reference-environment-firewall.toml`
+(ADR-0028, amendment 2026-12-08), and its proxy settings' stand-in
 `test/core/system-test/configuration/reference-environment-proxy.toml`.
 
 ## The Security Report: identity and isolation

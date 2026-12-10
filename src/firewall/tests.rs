@@ -5,6 +5,8 @@ use crate::answer::{opened, probe_of};
 use crate::catalog::Reports;
 use crate::fixture::Composed;
 
+mod proxied;
+
 /// The nodes this file's cluster is written with, each found in the test
 /// cluster by what it declares (`configure::fixture`): one that receives
 /// alone, an operator and a Storage node, and a name the test cluster does
@@ -137,27 +139,27 @@ fn attempted(
     }
 }
 
-/// The rows `found`, each as its node, direction, place, other side, what
-/// the firewall declares and its state.
+/// The rows `found`, each as its node, direction, place, other side, cause
+/// and state.
 fn said(found: &[Found]) -> Vec<[String; 6]> {
     found
         .iter()
         .map(|one| {
+            let crossing = one.crossing();
             [
-                one.node.as_str(),
-                one.direction,
-                one.place.as_str(),
-                one.peer.as_str(),
-                one.declared.words(),
-                one.state.words(),
+                crossing.node.clone(),
+                crossing.direction.word().to_string(),
+                crossing.place.to_string(),
+                crossing.peer.clone(),
+                one.cause(),
+                one.state.words().to_string(),
             ]
-            .map(str::to_string)
         })
         .collect()
 }
 
 #[test]
-fn every_crossing_of_the_cluster_is_declared_counted_and_set_out_by_its_state() {
+fn every_crossing_is_tried_counted_and_set_out_by_its_state_what_is_blocked_first() {
     let names = names();
     let Names {
         receiving, storage, ..
@@ -180,45 +182,70 @@ fn every_crossing_of_the_cluster_is_declared_counted_and_set_out_by_its_state() 
     let installation =
         Composed::sliced(&cluster(&names), receiving, Some(&firewall(&names))).attempted(published);
     let found = FirewallQuest.probe(&installation);
-    let row = |node: &str, (direction, place, peer): (&str, &str, &str), firewall, state| {
-        [node, direction, place, peer, firewall, state].map(str::to_string)
+    let row = |node: &str, (direction, place, peer): (&str, &str, &str), cause, state| {
+        [node, direction, place, peer, cause, state].map(str::to_string)
     };
     let rows = said(&found);
     let party_a = ("inbound", "orders-from-party-a", "EXT1");
     let party_b = ("inbound", "orders-from-party-a", "EXT2");
-    let stray = ("outbound", "stray", "");
     let unnamed = ("outbound", "invoices-to-party-x", "");
+    let undeclared = "firewall not declared, proxy not declared";
     assert_eq!(
-        rows[..4],
+        rows[..3],
         [
-            row(receiving, unnamed, "not declared", "refused"),
-            row(storage, stray, "not declared", "undeclared"),
-            row(receiving, party_a, "open", "used"),
-            row(receiving, party_b, "closed", "closed"),
+            row(
+                receiving,
+                party_b,
+                "firewall closed, proxy not declared",
+                "blocked by firewall"
+            ),
+            row(receiving, unnamed, undeclared, "refused"),
+            row(
+                receiving,
+                party_a,
+                "firewall open, proxy not declared",
+                "open"
+            ),
         ]
     );
+    let stray = ("outbound", "stray", "");
+    assert_eq!(
+        rows.last(),
+        Some(&row(storage, stray, undeclared, "not declared"))
+    );
+    let inside = &rows[3..rows.len() - 1];
     assert!(
-        rows[4..].iter().all(|row| row[5] == "not counted"),
+        inside
+            .iter()
+            .all(|row| row[4] == "inside the cluster" && row[5] == "open"),
         "{rows:?}"
     );
     assert!(
-        found[3].says.starts_with("REFUSED by the firewall"),
-        "{}",
-        found[3].says
+        found[0]
+            .tried
+            .as_ref()
+            .is_some_and(|tried| tried.says.starts_with("REFUSED by the firewall")),
+        "{:?}",
+        found[0]
     );
-    assert!(found[4].counted.is_none(), "inside the cluster: not counted");
+    assert!(
+        found[3].counted().is_none(),
+        "inside the cluster: not counted"
+    );
 
     let answer = FirewallReport
         .open(&installation, None, None)
         .expect("opened");
-    assert_eq!(answer["detail"], "firewall");
+    assert_eq!(answer["detail"], "cause");
     assert_eq!(
         answer["tally"],
         json!([
-            { "state": "refused", "count": 1 }, { "state": "undeclared", "count": 1 },
-            { "state": "unused", "count": 0 }, { "state": "used", "count": 1 },
-            { "state": "closed", "count": 1 }, { "state": "not declared", "count": 0 },
-            { "state": "not counted", "count": rows.len() - 4 },
+            { "state": "blocked by firewall and proxy", "count": 0 },
+            { "state": "blocked by firewall", "count": 1 },
+            { "state": "blocked by proxy", "count": 0 },
+            { "state": "refused", "count": 1 },
+            { "state": "open", "count": rows.len() - 3 },
+            { "state": "not declared", "count": 1 },
         ])
     );
     let lines = answer["rows"].as_array().expect("rows");
@@ -226,10 +253,13 @@ fn every_crossing_of_the_cluster_is_declared_counted_and_set_out_by_its_state() 
     for (line, one) in lines.iter().zip(&found) {
         assert_eq!(
             (&line["detail"], &line["state"]),
-            (&json!(one.declared.words()), &json!(one.state.words()))
+            (&json!(one.cause()), &json!(one.state.words()))
         );
     }
-    let mut named: Vec<&str> = lines.iter().filter_map(|line| line["name"].as_str()).collect();
+    let mut named: Vec<&str> = lines
+        .iter()
+        .filter_map(|line| line["name"].as_str())
+        .collect();
     named.sort_unstable();
     named.dedup();
     assert_eq!(named.len(), lines.len(), "a row's name is unique");
@@ -255,7 +285,7 @@ fn every_crossing_of_the_cluster_is_declared_counted_and_set_out_by_its_state() 
             .is_some_and(|says| says.ends_with("last attempted 1970-01-02T00:00:00Z")),
         "{full}"
     );
-    let inside = lines[4]["name"].as_str().expect("a name");
+    let inside = lines[3]["name"].as_str().expect("a name");
     let full = &FirewallReport
         .open(&installation, None, Some(inside))
         .expect("in full")["full"];
@@ -263,33 +293,23 @@ fn every_crossing_of_the_cluster_is_declared_counted_and_set_out_by_its_state() 
 }
 
 #[test]
-fn an_open_crossing_never_attempted_is_unused() {
-    let names = names();
-    let installation =
-        Composed::sliced(&cluster(&names), &names.receiving, Some(&firewall(&names)))
-            .attempted(Vec::new());
-    let states: Vec<String> = said(&FirewallQuest.probe(&installation))
-        .into_iter()
-        .map(|row| row[5].clone())
-        .collect();
-    assert_eq!(states[..2], ["unused", "closed"]);
-}
-
-#[test]
-fn without_a_publication_nothing_is_counted_and_without_a_firewall_nothing_declared() {
+fn without_a_firewall_proxy_settings_or_a_publication_the_title_says_so() {
     let names = names();
     let installation = Composed::sliced(&cluster(&names), &names.receiving, None);
     let rows = said(&FirewallQuest.probe(&installation));
     assert!(
-        rows.iter()
-            .all(|row| row[4] == "not declared" && row[5] == "not counted")
+        rows.iter().all(|row| {
+            (row[4] == "firewall not declared, proxy not declared" && row[5] == "not declared")
+                || (row[4] == "inside the cluster" && row[5] == "open")
+        }),
+        "{rows:?}"
     );
     let found = FirewallReport
         .open(&installation, None, None)
         .expect("opened");
     let title = found["title"].as_str().expect("a title");
     assert!(
-        title.contains(UNDECLARED) && title.ends_with(UNCOUNTED),
+        title.contains(NO_FIREWALL) && title.contains(NO_PROXY) && title.ends_with(UNCOUNTED),
         "{title}"
     );
 }
@@ -299,7 +319,7 @@ fn a_name_taken_twice_is_said_again_with_its_count() {
     let line = |name: &str| Line {
         name: name.to_string(),
         detail: String::new(),
-        state: "used",
+        state: "open",
         says: String::new(),
         behind: Vec::new(),
         actions: Vec::new(),
@@ -317,7 +337,7 @@ fn it_is_opened_through_the_list_with_no_parameter() {
     let reports = Reports::default()
         .with(Box::new(FirewallReport))
         .expect("held");
-    let probe = probe_of(&reports, NAME, None).expect("available");
+    let (_, probe) = probe_of(&reports, NAME, None).expect("available");
     assert!(probe.parameter().is_none());
     let Err(refused) = probe_of(&reports, NAME, Some("inbound")) else {
         panic!("the {NAME} Report takes no parameter, 'inbound' included");

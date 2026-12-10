@@ -96,29 +96,32 @@ row in full with what is behind it and the actions that close it, each a
 setting to configure or what closes the gap outside Xmip. The Regulation
 Quest is listed as the Regulation Report, `RegulationReport`, its
 parameter the regulation, its row a requirement and its detail the
-citation, the example a module's Report follows. The Firewall Quest,
-`FirewallQuest`, is listed as the Firewall Report, `FirewallReport`
-(`firewall.rs`; ADR-0072, amendment 2026-12-08), and takes no parameter: a
-row per crossing each node of the cluster makes, its detail open, closed
-or not declared as the firewall its cluster's file names beside it says
-(`xmip-core-firewall`), with what the nodes attempted across it as the
-publication handed in says (`observe::Crossing`) — how many attempts and
-how many refused, figures behind the row in full, and the last — and each
-attempt no crossing is at as a row of its own (`firewall/found.rs`). Each
-row comes to a state, in the order the rows are set out and tallied:
-refused, undeclared, unused, used, closed, not declared or not counted. A
+citation, the example a module's Report follows. The Firewall & Proxy
+Quest, `FirewallQuest`, is listed as the Firewall & Proxy Report,
+`FirewallReport` (`firewall.rs`; ADR-0072, amendments 2026-12-08 and
+2026-12-10), and takes no parameter: a row per crossing each node of the
+cluster makes or accepts, open or blocked, and by what. Each crossing is
+tried against the firewall its cluster's file names beside it
+(`xmip-core-firewall`), open, closed or not declared, with what the nodes
+attempted across it as the publication handed in says
+(`observe::Crossing`) — how many attempts and how many refused, figures
+behind the row in full, and the last — and each attempt no crossing is at
+as a crossing of its own (`firewall/tried.rs`); and each is judged within
+the proxy settings — the infrastructure's, the stand-in its cluster's file
+names beside it, and each node's own `[proxy]` (`xmip-core-proxy`) — reach
+or accept. The two judgments are composed in one place
+(`firewall/found.rs`): each row comes to a state, in the order the rows are
+set out and tallied — blocked by firewall and proxy, blocked by firewall,
+blocked by proxy, refused, open or not declared — and its detail, its
+cause, is what the firewall declares and what the proxy settings say. A
 row is named by its crossing — the node, its direction, the protocol, the
 port or path and the other side (`firewall::crossing`) — a name taken
-twice said again with its count. The Proxy Quest, `ProxyQuest`, listed
-after it as the Proxy Report, `ProxyReport` (`proxy.rs`; ADR-0079, ADR-0072
-amendment 2026-12-09), takes no parameter either and reads the same
-crossings, each judged within the proxy settings — the infrastructure's,
-the stand-in its cluster's file names beside it, and each node's own
-`[proxy]` (`xmip-core-proxy`) — reach or accept, its verdict its state and
-its detail what a probe through its proxy met, as the installation handed
-in probes it (`Installation::probed_through`); the rows in the order of
-their verdicts, blocked first, and an inspecting proxy flagged in its
-probe. Both are composed into Xmip's own list by xmip-core-operate.
+twice said again with its count. The crossing opened in full, where it
+goes through a proxy, is probed through it as the installation handed in
+probes it (`Installation::probed_through`), the far end's certificate its
+own or an inspecting proxy's; the list answers from what is declared and
+counted, and probes nothing. It is composed into Xmip's own list by
+xmip-core-operate.
 
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and

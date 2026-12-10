@@ -1,25 +1,31 @@
-//! The Firewall Quest (ADR-0072, amendment 2026-12-08; the owner,
-//! 2026-12-08: *Open and closed, what are Xmip banging*): every crossing
-//! the cluster's nodes make, open or closed as the firewall its environment
-//! declares, and what Xmip attempted across each.
+//! The Firewall & Proxy Report and its Quest (ADR-0072, amendments
+//! 2026-12-08 and 2026-12-10; ADR-0079): every crossing the cluster's nodes
+//! make or accept, open or blocked, by the firewall, the proxy or both, and
+//! why. The owner, 2026-12-10: *A user, developer, operator just wants to
+//! know what is blocked and why. Firewall or Proxy*; and, naming it,
+//! *Firewall & Proxy report, please keep things short and singular*.
 //!
 //! A security review board asks for it before Xmip is permitted onto a
 //! network (ADR-0072 clause 5). Its rows are derived, never authored: every
 //! TCP port and every path a file-based Location touches, inbound and
-//! outbound, as the cluster's file places them and its firewall opens them
-//! (`xfirewall::crossings`), handed in by whoever composes the
-//! installation (ADR-0068), with what the nodes attempted across each as
-//! they publish it (`observe::Crossing`): how many attempts, how many
-//! refused, and the last. Each row comes to a [`State`] — refused,
-//! undeclared, unused, used, closed, not declared or not counted — and the
-//! rows are set out in that order, so what Xmip knocked on and was refused,
-//! and what it reached with no opening naming it, come first. It answers as
-//! every opened Report does, a [`Sheet`] (amendment 2026-12-09): the
-//! cluster's nodes with their tally, a row per crossing, its detail what
-//! the firewall declares of it, and one crossing in full, the figures the
-//! nodes counted behind it.
+//! outbound, as the cluster's file places them (`xfirewall::crossings`),
+//! handed in by whoever composes the installation (ADR-0068). Each is tried
+//! against the firewall the environment declares ([`tried`]) and judged
+//! within the proxy settings, reach or accept (`xproxy::judged`), the two
+//! judgments composed in one place ([`found`]), with what the nodes
+//! attempted across it as they publish it (`observe::Crossing`). Each row
+//! comes to a [`State`], and the rows are set out in that order, what is
+//! blocked first. It answers as every opened Report does, a [`Sheet`]
+//! (amendment 2026-12-09): the cluster's nodes with their tally, a row per
+//! crossing, its cause what the firewall declares and what the proxy
+//! settings say, and one crossing in full — the figures the nodes counted
+//! behind it, and, where it goes through a proxy, what a probe through
+//! that proxy met, the far end's certificate its own or an inspecting
+//! proxy's. Only the crossing opened in full is probed, so the list answers
+//! from what is declared and counted, never from a network.
 
 use serde_json::Value;
+use xfirewall::Crossing;
 
 use crate::catalog::{Data, Probe, Report};
 use crate::finding::Behind;
@@ -27,30 +33,35 @@ use crate::quest::{Installation, Quest};
 use crate::sheet::{Line, Sheet};
 
 mod found;
+mod tried;
 
-pub use found::{Counted, Found, State};
+pub use found::{Found, State};
+pub use tried::{Counted, Tried};
 
-/// The Firewall Quest's name, and the Firewall Report's.
-pub const NAME: &str = "Firewall";
+/// The Report's name, and its Quest's.
+pub const NAME: &str = "Firewall & Proxy";
 
-/// Why a crossing is not declared where no firewall is.
-pub const UNDECLARED: &str = "no firewall is declared beside the cluster's file";
+/// Why the firewall declares nothing, where no firewall is.
+pub const NO_FIREWALL: &str = "no firewall is declared beside the cluster's file";
+
+/// Why the proxy settings say nothing, where none are.
+pub const NO_PROXY: &str =
+    "no proxy settings are declared beside the cluster's file or in a node's [proxy]";
 
 /// Why nothing is counted where no publication was handed in.
 pub const UNCOUNTED: &str = "no publication was given, so no attempt is counted";
 
-/// What a row of the Firewall Report, and of the Proxy Report beside it,
-/// is.
+/// What a row is.
 pub const ROW: &str = "crossing";
 
-/// What a row's detail is called: what the firewall declares of it.
-const DETAIL: &str = "firewall";
+/// What a row's detail is called: what blocks it or lets it through.
+const DETAIL: &str = "cause";
 
 /// Its levels.
 const LEVELS: &[&str] = &[
     "the cluster's nodes, with a tally of each state",
     "a row per crossing",
-    "one crossing in full",
+    "one crossing in full, probed through its proxy",
 ];
 
 /// Every state's words, in the order a tally counts them.
@@ -64,7 +75,7 @@ const STATES: [&str; State::ALL.len()] = {
     words
 };
 
-/// The Firewall Quest.
+/// The Firewall & Proxy Quest.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FirewallQuest;
 
@@ -75,19 +86,25 @@ impl Quest for FirewallQuest {
         NAME
     }
 
-    /// Each crossing declared and counted, and each attempt no crossing is
-    /// at; none where the crossings could not be told, which opening the
-    /// Report refuses in words.
+    /// Each crossing tried, counted and judged, each attempt no crossing is
+    /// at, and each trusted proxy no crossing is accepted through; none
+    /// where the crossings could not be told, and judged within each node's
+    /// own `[proxy]` alone where the settings beside the file could not be
+    /// read, which opening the Report refuses in words.
     fn probe(&self, installation: &dyn Installation) -> Vec<Found> {
-        found::found(
+        let tried = tried::tried(
             installation.crossings().unwrap_or_default(),
             installation.firewall(),
             installation.attempted(),
-        )
+        );
+        let crossings: Vec<Crossing> = tried.iter().map(|one| one.crossing.clone()).collect();
+        let proxies = installation.proxies().ok().flatten();
+        let judged = xproxy::judged(&crossings, proxies, installation.proxied());
+        found::found(tried, judged)
     }
 }
 
-/// The Firewall Report: what the Firewall Quest finds, a row a crossing.
+/// The Firewall & Proxy Report: what its Quest finds, a row a crossing.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FirewallReport;
 
@@ -97,9 +114,9 @@ impl Report for FirewallReport {
     }
 
     fn covers(&self) -> &'static str {
-        "Every TCP and UDP port, every path a file-based Location touches and every protocol \
-         a node opens or reaches, inbound and outbound, open or closed, and what Xmip \
-         attempted across each."
+        "Every crossing a node makes or accepts, open or blocked, by the firewall, the proxy or \
+         both, and why; what Xmip attempted across it; and, through a proxy, the far end's \
+         certificate, its own or an inspecting proxy's."
     }
 
     fn data(&self) -> Data<'_> {
@@ -127,26 +144,42 @@ impl Probe for FirewallReport {
         row: Option<&str>,
     ) -> Result<Value, String> {
         installation.crossings().map_err(str::to_string)?;
-        answered(
-            (
-                installation.firewall().is_some(),
-                installation.attempted().is_some(),
-            ),
-            &FirewallQuest.probe(installation),
-        )
-        .answered(row)
+        let proxies = installation.proxies().map_err(str::to_string)?;
+        let given = Given {
+            firewall: installation.firewall().is_some(),
+            proxy: proxies.is_some() || !installation.proxied().is_empty(),
+            counted: installation.attempted().is_some(),
+        };
+        let found = FirewallQuest.probe(installation);
+        let mut sheet = answered(given, &found);
+        let named = row.and_then(|row| sheet.lines.iter().position(|line| line.name == row));
+        if let Some(at) = named {
+            probed(installation, &found[at], &mut sheet.lines[at]);
+        }
+        sheet.answered(row)
     }
 }
 
-/// What the Firewall Quest found, as every opened Report answers: its
-/// title, saying whether a firewall was `declared` and the attempts
-/// `counted`, and a row per crossing, its detail what the firewall
-/// declares of it.
-fn answered((declared, counted): (bool, bool), found: &[Found]) -> Sheet {
-    let mut title =
-        "Every crossing the cluster's nodes make, open or closed, and what Xmip attempted"
-            .to_string();
-    for (said, why) in [(declared, UNDECLARED), (counted, UNCOUNTED)] {
+/// What was declared and handed in beside the crossings: a firewall, proxy
+/// settings and the attempts.
+#[derive(Clone, Copy)]
+struct Given {
+    firewall: bool,
+    proxy: bool,
+    counted: bool,
+}
+
+/// What the Quest found, as every opened Report answers: its title, saying
+/// what was not `given`, and a row per crossing, its detail its cause.
+fn answered(given: Given, found: &[Found]) -> Sheet {
+    let mut title = "Every crossing the cluster's nodes make or accept, open or blocked, by the \
+                     firewall or the proxy, and what Xmip attempted"
+        .to_string();
+    for (said, why) in [
+        (given.firewall, NO_FIREWALL),
+        (given.proxy, NO_PROXY),
+        (given.counted, UNCOUNTED),
+    ] {
         if !said {
             title = format!("{title}; {why}");
         }
@@ -160,22 +193,40 @@ fn answered((declared, counted): (bool, bool), found: &[Found]) -> Sheet {
     }
 }
 
-/// One row: the crossing by its name, what the firewall declares of it,
-/// its state, and in full the figures the nodes counted across it and
-/// when it was last attempted.
+/// One row: the crossing by its name, its cause, its state, and in full
+/// what the firewall declares and the proxy settings say of it, and the
+/// figures the nodes counted across it and when it was last attempted.
 fn line(one: &Found) -> Line {
-    let mut says = one.says.clone();
+    let judged = &one.judged;
+    let mut says = one.tried.as_ref().map_or_else(
+        || judged.why.clone(),
+        |tried| format!("{}; {}", tried.says, judged.why),
+    );
+    if let Some(proxy) = judged.verdict.proxy() {
+        says = format!("{says}; its proxy {proxy}");
+    }
+    if let Some(said_by) = judged.said_by {
+        says = format!("{says}; said by {}", said_by.words());
+    }
+    let node = &one.crossing().node;
     let mut behind = Vec::new();
-    if let Some(counted) = one.counted {
-        behind.push(Behind::figure(&one.node, "attempts", counted.attempts));
-        behind.push(Behind::figure(&one.node, "refused", counted.refused));
+    if let Some(counted) = one.counted() {
+        behind.push(Behind::figure(node, "attempts", counted.attempts));
+        behind.push(Behind::figure(node, "refused", counted.refused));
         if let Some(last) = counted.last() {
             says = format!("{says}; last attempted {last}");
         }
     }
+    let of = one.crossing();
     Line {
-        name: crossing(&one.node, one.direction, &one.protocol, &one.place, &one.peer),
-        detail: one.declared.words().to_string(),
+        name: crossing(
+            node,
+            of.direction.word(),
+            &of.protocol,
+            &of.place.to_string(),
+            &of.peer,
+        ),
+        detail: one.cause(),
         state: one.state.words(),
         says,
         behind,
@@ -183,9 +234,26 @@ fn line(one: &Found) -> Line {
     }
 }
 
-/// A crossing's name, as the Firewall and the Proxy Reports name a row:
-/// the node, its direction, the protocol, the port or path, and the other
-/// side, each said where it is known.
+/// `line`, the row of `one` opened in full, with what a probe through its
+/// proxy met, from where the installation is composed: the proxy reached,
+/// the tunnel opened and the far end's certificate. Never around the
+/// proxy, and nothing where it goes through none.
+fn probed(installation: &dyn Installation, one: &Found, line: &mut Line) {
+    if one.judged.through.is_none() {
+        return;
+    }
+    let probed = installation.probed_through(&one.judged);
+    line.says = format!(
+        "{}; probed through its proxy, {}: {}",
+        line.says,
+        probed.words(),
+        probed.why()
+    );
+}
+
+/// A crossing's name, as the Report names a row: the node, its direction,
+/// the protocol, the port or path, and the other side, each said where it
+/// is known.
 #[must_use]
 pub fn crossing(node: &str, direction: &str, protocol: &str, place: &str, peer: &str) -> String {
     [node, direction, protocol, place, peer]

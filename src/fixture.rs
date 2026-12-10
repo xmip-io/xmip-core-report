@@ -27,8 +27,8 @@ use crate::quest::{AtRest, HeldCertificate, Installation, Quest, Wire};
 use crate::regulation::{Probed, Regulation, RegulationQuest, RegulationReport, Regulations};
 
 /// A list as a test composes it: a Report a reader of its own presents,
-/// `Audit`; the Regulation Report and the Firewall Report a Quest probes;
-/// and one not built yet, `Security`, in that order. Xmip's own list is
+/// `Audit`; the Regulation Report and the Firewall & Proxy Report a Quest
+/// probes; and one not built yet, `Security`, in that order. Xmip's own list is
 /// composed above the Reports, by xmip-core-operate.
 ///
 /// # Panics

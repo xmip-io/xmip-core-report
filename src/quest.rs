@@ -2,9 +2,9 @@
 //!
 //! A Report presents existing data; a Quest probes for data to present in
 //! a Report (the owner, 2026-11-07; `doc/terminology.md`, *Report and
-//! Quest*). Every Quest — the Regulation Quest first, then the Firewall,
-//! Proxy, Security, Resilience and Dependency Quests (ADR-0072, amendment
-//! 2026-11-12; ADR-0079) — is a [`Quest`], and probes an [`Installation`]
+//! Quest*). Every Quest — the Regulation Quest first, then the Firewall &
+//! Proxy, Security, Resilience and Dependency Quests (ADR-0072, amendments
+//! 2026-11-12 and 2026-12-10) — is a [`Quest`], and probes an [`Installation`]
 //! handed to it (ADR-0068). A Quest reads what it probes and changes
 //! nothing: the actions it offers are the operator's to apply.
 
@@ -74,8 +74,8 @@ pub trait Installation {
     /// (`xfirewall::crossings`); none where the node was not
     /// probed over a cluster's file. Why they could not be told, where the
     /// firewall the file names could not be read or its work not placed:
-    /// the Firewall Quest's alone to refuse over, so every other Quest
-    /// probes the file all the same.
+    /// the Firewall & Proxy Quest's alone to refuse over, so every other
+    /// Quest probes the file all the same.
     ///
     /// # Errors
     /// Where the crossings could not be told, saying why.
@@ -98,8 +98,8 @@ pub trait Installation {
 
     /// The proxy settings the cluster's environment declares beside its
     /// file, standing in for the infrastructure's own, where it declares
-    /// them (`xproxy::beside`). Why they could not be read: the Proxy
-    /// Quest's alone to refuse over.
+    /// them (`xproxy::beside`). Why they could not be read: the Firewall &
+    /// Proxy Quest's alone to refuse over.
     ///
     /// # Errors
     /// Where the settings beside the file could not be read, saying why.
@@ -115,9 +115,10 @@ pub trait Installation {
     }
 
     /// `judged` probed through the proxy its settings put it through, from
-    /// where the installation is composed (`xproxy::probed`): never around
-    /// the proxy, and not probed where it goes through none, or where
-    /// whoever composes probes nothing.
+    /// where the installation is composed (`xproxy::probed`), asked for the
+    /// one crossing opened in full: never around the proxy, and not probed
+    /// where it goes through none, or where whoever composes probes
+    /// nothing.
     fn probed_through(&self, _judged: &Judged) -> Probed {
         Probed::NotProbed("nothing here probes through a proxy".to_string())
     }

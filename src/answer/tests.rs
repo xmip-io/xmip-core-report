@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 
 use crate::answer::{NOT_PROBED, NOT_YET, UNREAD, listed, milliseconds, opened, probe_of};
 use crate::catalog::{Data, LastProbes, Probe, Report, Reports};
+use crate::firewall;
 use crate::fixture::{Composed, LOCATIONS, Sample, reports};
 use crate::quest::{AtRest, Installation, Wire};
 
@@ -78,7 +79,7 @@ fn the_list_says_each_kind_in_words_and_each_entry_its_kind() {
     assert_eq!(regulation["row"], "requirement");
     assert_eq!(regulation["levels"].as_array().map(Vec::len), Some(3));
     assert_eq!(regulation["expect"], NOT_PROBED);
-    let firewall = named(&list, "Firewall");
+    let firewall = named(&list, firewall::NAME);
     assert_eq!(
         (&firewall["kind"], &firewall["expect"], &firewall["row"]),
         (&json!(1), &json!(NOT_PROBED), &json!("crossing"))
@@ -99,7 +100,7 @@ fn the_time_to_expect_is_the_last_probes_where_one_was_made() {
     assert_eq!(regulation["took_ms"], 4);
     assert_eq!(regulation["probed_at"], "2026-11-10T12:00:00Z");
     assert_eq!(regulation["expect"], "last probe took 4 ms");
-    assert_eq!(named(&probed, "Firewall")["took_ms"], 4);
+    assert_eq!(named(&probed, firewall::NAME)["took_ms"], 4);
     for quick_or_unbuilt in ["Audit", "Security"] {
         assert!(named(&probed, quick_or_unbuilt).get("took_ms").is_none());
     }
@@ -125,7 +126,7 @@ fn last_probes_that_cannot_be_read_leave_every_report_listed_and_say_why() {
     );
     assert_eq!(list["unread"], "FAILED: the audit could not be read.");
     assert_eq!(named(&list, "Regulation")["expect"], UNREAD);
-    assert_eq!(named(&list, "Firewall")["expect"], UNREAD);
+    assert_eq!(named(&list, firewall::NAME)["expect"], UNREAD);
     assert_eq!(named(&list, "Security")["expect"], NOT_YET);
 }
 
@@ -340,7 +341,7 @@ fn what_cannot_be_opened_is_refused_in_one_sentence() {
             "the Security Report is not yet available",
         ),
         (
-            "Firewall",
+            firewall::NAME,
             None,
             Some("the first"),
             "no crossing is named 'the first'",

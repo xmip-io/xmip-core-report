@@ -10,11 +10,11 @@
 //! What every regulation module reads is here: the wire
 //! ([`encryption_in_transit`]), what is kept where ([`kept`]), who holds a
 //! role ([`granted`]) and a requirement a node's configuration says nothing
-//! of ([`outside`]). The second is the Firewall Quest ([`firewall`]): every
-//! crossing the cluster's nodes make, open or closed, beside what Xmip
-//! attempted across each (amendment 2026-12-08); beside it the Proxy Quest
-//! ([`proxy`]): each of those crossings reached or accepted within the
-//! proxy settings, and probed through its proxy (ADR-0079). Every Report is
+//! of ([`outside`]). The second is the Firewall & Proxy Quest
+//! ([`firewall`]; amendments 2026-12-08 and 2026-12-10): every crossing the
+//! cluster's nodes make or accept, open or blocked, by the firewall, the
+//! proxy or both, and why, beside what Xmip attempted across each, the
+//! crossing opened in full probed through its proxy (ADR-0079). Every Report is
 //! in one list, [`catalog::Reports`], composed by whatever lists them, each
 //! saying whether it presents data that already exists or what a Quest
 //! probes first, and [`answer`] answers the list and one Report opened as
@@ -37,7 +37,6 @@ pub mod fixture;
 pub mod granted;
 pub mod kept;
 pub mod outside;
-pub mod proxy;
 pub mod published;
 pub mod quest;
 pub mod regulation;
@@ -46,7 +45,6 @@ pub mod sheet;
 pub use catalog::{Data, Kind, LastProbes, Listed, Probe, Report, Reports};
 pub use finding::{Action, Behind, Finding, State};
 pub use firewall::{FirewallQuest, FirewallReport};
-pub use proxy::{ProxyQuest, ProxyReport};
 pub use quest::{AtRest, HeldCertificate, Installation, Quest, ReadCertificate, Wire};
 pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,
