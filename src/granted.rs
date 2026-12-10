@@ -13,7 +13,7 @@ use crate::quest::Installation;
 /// operators and developers, in that order — as the setting behind a
 /// finding.
 #[must_use]
-pub fn granted(installation: &dyn Installation) -> Vec<Behind> {
+pub fn granted(installation: &dyn Installation) -> Vec<Behind<'_>> {
     installation
         .configuration()
         .operate

@@ -15,7 +15,7 @@ use crate::sheet::{Line, Sheet};
 
 /// A Report reading a cluster's file whole, as it opens: the name a
 /// refusal says it by, the words its rows go by, and how it reads the file.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Whole {
     /// The name it is listed and opened by.
     pub name: &'static str,
@@ -29,7 +29,7 @@ pub struct Whole {
     pub titled: fn(&str) -> String,
     /// Its rows: the cluster's file read whole, with the installation it
     /// was read for.
-    pub lines: fn(&str, &dyn Installation) -> Result<Vec<Line>, String>,
+    pub lines: for<'a> fn(&'a str, &'a dyn Installation) -> Result<Vec<Line<'a>>, String>,
 }
 
 impl Probe for Whole {
@@ -53,7 +53,7 @@ impl Probe for Whole {
     ) -> Result<Value, String> {
         let cluster = cluster(installation, self.name)?;
         Sheet {
-            title: (self.titled)(&installation.configuration().service.cluster_name),
+            title: (self.titled)(&installation.configuration().service.cluster_name).into(),
             row: self.row,
             detail: self.detail,
             states: &State::WORDS,

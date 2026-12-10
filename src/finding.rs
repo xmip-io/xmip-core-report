@@ -53,8 +53,10 @@ impl State {
 /// figure a running node published.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Behind<'a> {
-    /// A Receive (`side` [`Applies::Receive`]) or Send Location, by name.
-    Location { side: Applies, name: &'a str },
+    /// A Receive (`side` [`Applies::Receive`]) or Send Location, by name:
+    /// borrowed from the configuration a Quest read, or owned where a
+    /// Report read a cluster's file for itself alone.
+    Location { side: Applies, name: Cow<'a, str> },
     /// A Stream, by its identifier.
     Stream(StreamId),
     /// A setting, by its key in the node's configuration — `store.key_store`
@@ -97,8 +99,11 @@ impl<'a> Behind<'a> {
 
     /// The Location `name`, on `side`.
     #[must_use]
-    pub const fn location(side: Applies, name: &'a str) -> Self {
-        Self::Location { side, name }
+    pub fn location(side: Applies, name: impl Into<Cow<'a, str>>) -> Self {
+        Self::Location {
+            side,
+            name: name.into(),
+        }
     }
 
     /// Each Location of `located`, on its side, in its order.

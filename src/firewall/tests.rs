@@ -316,17 +316,17 @@ fn without_a_firewall_proxy_settings_or_a_publication_the_title_says_so() {
 
 #[test]
 fn a_name_taken_twice_is_said_again_with_its_count() {
-    let line = |name: &str| Line {
-        name: name.to_string(),
-        detail: String::new(),
+    let line = |name: &'static str| Line {
+        name: name.into(),
+        detail: "".into(),
         state: "open",
-        says: String::new(),
+        says: "".into(),
         behind: Vec::new(),
         actions: Vec::new(),
     };
     let names: Vec<String> = unique(vec![line("a"), line("b"), line("a"), line("a")])
         .into_iter()
-        .map(|one| one.name)
+        .map(|one| one.name.into_owned())
         .collect();
     assert_eq!(names, ["a", "b", "a (2)", "a (3)"]);
 }

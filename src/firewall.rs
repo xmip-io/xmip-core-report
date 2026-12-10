@@ -80,7 +80,10 @@ const STATES: [&str; State::ALL.len()] = {
 pub struct FirewallQuest;
 
 impl Quest for FirewallQuest {
-    type Found = Vec<Found>;
+    type Found<'a>
+        = Vec<Found>
+    where
+        Self: 'a;
 
     fn name(&self) -> &'static str {
         NAME
@@ -91,7 +94,10 @@ impl Quest for FirewallQuest {
     /// where the crossings could not be told, and judged within each node's
     /// own `[proxy]` alone where the settings beside the file could not be
     /// read, which opening the Report refuses in words.
-    fn probe(&self, installation: &dyn Installation) -> Vec<Found> {
+    fn probe<'a>(&self, installation: &'a dyn Installation) -> Vec<Found>
+    where
+        Self: 'a,
+    {
         let tried = tried::tried(
             installation.crossings().unwrap_or_default(),
             installation.firewall(),
@@ -171,7 +177,7 @@ struct Given {
 
 /// What the Quest found, as every opened Report answers: its title, saying
 /// what was not `given`, and a row per crossing, its detail its cause.
-fn answered(given: Given, found: &[Found]) -> Sheet {
+fn answered(given: Given, found: &[Found]) -> Sheet<'_> {
     let mut title = "Every crossing the cluster's nodes make or accept, open or blocked, by the \
                      firewall or the proxy, and what Xmip attempted"
         .to_string();
@@ -185,7 +191,7 @@ fn answered(given: Given, found: &[Found]) -> Sheet {
         }
     }
     Sheet {
-        title,
+        title: title.into(),
         row: ROW,
         detail: DETAIL,
         states: &STATES,
@@ -196,7 +202,7 @@ fn answered(given: Given, found: &[Found]) -> Sheet {
 /// One row: the crossing by its name, its cause, its state, and in full
 /// what the firewall declares and the proxy settings say of it, and the
 /// figures the nodes counted across it and when it was last attempted.
-fn line(one: &Found) -> Line {
+fn line(one: &Found) -> Line<'_> {
     let judged = &one.judged;
     let mut says = one.tried.as_ref().map_or_else(
         || judged.why.clone(),
@@ -225,10 +231,11 @@ fn line(one: &Found) -> Line {
             &of.protocol,
             &of.place.to_string(),
             &of.peer,
-        ),
-        detail: one.cause(),
+        )
+        .into(),
+        detail: one.cause().into(),
         state: one.state.words(),
-        says,
+        says: says.into(),
         behind,
         actions: Vec::new(),
     }
@@ -238,7 +245,7 @@ fn line(one: &Found) -> Line {
 /// proxy met, from where the installation is composed: the proxy reached,
 /// the tunnel opened and the far end's certificate. Never around the
 /// proxy, and nothing where it goes through none.
-fn probed(installation: &dyn Installation, one: &Found, line: &mut Line) {
+fn probed(installation: &dyn Installation, one: &Found, line: &mut Line<'_>) {
     if one.judged.through.is_none() {
         return;
     }
@@ -248,7 +255,8 @@ fn probed(installation: &dyn Installation, one: &Found, line: &mut Line) {
         line.says,
         probed.words(),
         probed.why()
-    );
+    )
+    .into();
 }
 
 /// A crossing's name, as the Report names a row: the node, its direction,
@@ -266,13 +274,13 @@ pub fn crossing(node: &str, direction: &str, protocol: &str, place: &str, peer: 
 /// `lines` with every name unique, as a row is opened by its name: a name
 /// taken before is said again with its count, `(2)`.
 #[must_use]
-pub fn unique(mut lines: Vec<Line>) -> Vec<Line> {
+pub fn unique(mut lines: Vec<Line<'_>>) -> Vec<Line<'_>> {
     let mut taken = std::collections::BTreeMap::<String, usize>::new();
     for line in &mut lines {
-        let count = taken.entry(line.name.clone()).or_default();
+        let count = taken.entry(line.name.to_string()).or_default();
         *count += 1;
         if *count > 1 {
-            line.name = format!("{} ({count})", line.name);
+            line.name = format!("{} ({count})", line.name).into();
         }
     }
     lines
