@@ -99,8 +99,7 @@ fn a_module_adds_a_report_after_those_held_and_a_second_of_one_name_is_refused()
             name: "Audit",
             data: Data::Existing(None),
         }))
-        .err()
-        .expect("refused");
+        .expect_err("refused");
     assert!(refused.contains("'Audit'"), "{refused}");
     let mut held = Reports::default();
     held.hold(Box::new(Added {

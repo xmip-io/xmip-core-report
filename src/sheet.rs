@@ -8,50 +8,60 @@
 //! no code of its own. Which states there are, what a row is called and
 //! what its detail is called are each Report's own words, which the answer
 //! carries.
+//!
+//! A row borrows what it reads from what was opened, and owns only the
+//! words it composes.
 
-use serde_json::{Value, json};
+use std::borrow::Cow;
+
+use serde_json::{Map, Value, json};
 
 use crate::finding::{Action, Behind, Finding};
+use crate::refusal::Refusal;
 
 /// One row: what it is, in a few words, its detail, its state, and in full
 /// what was found, what is behind it and the actions that close it.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Line {
+pub struct Line<'a> {
     /// Its name: unique among the rows of one answer.
-    pub name: String,
+    pub name: Cow<'a, str>,
     /// Its detail, in a few words: a requirement's citation, when a
     /// certificate ends.
-    pub detail: String,
+    pub detail: Cow<'a, str>,
     /// Its state, one of the Report's own.
     pub state: &'static str,
     /// What was found, in a sentence or two.
-    pub says: String,
+    pub says: Cow<'a, str>,
     /// What it rests on.
-    pub behind: Vec<Behind>,
+    pub behind: Vec<Behind<'a>>,
     /// What closes it, where it is a gap.
-    pub actions: Vec<Action>,
+    pub actions: Vec<Action<'a>>,
 }
 
-impl Line {
+impl<'a> Line<'a> {
     /// The row `name`, its detail `detail`, saying what `finding` found.
     #[must_use]
-    pub fn found(name: impl Into<String>, detail: impl Into<String>, finding: &Finding) -> Self {
+    pub fn found(
+        name: impl Into<Cow<'a, str>>,
+        detail: impl Into<Cow<'a, str>>,
+        finding: Finding<'a>,
+    ) -> Self {
         Self {
             name: name.into(),
             detail: detail.into(),
-            state: finding.state().words(),
-            says: finding.says().to_string(),
-            behind: finding.behind().to_vec(),
-            actions: finding.actions().to_vec(),
+            state: finding.state.words(),
+            says: finding.says,
+            behind: finding.behind,
+            actions: finding.actions,
         }
     }
 }
 
 /// What a Report opened answers.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Sheet {
+pub struct Sheet<'a> {
     /// What was opened, said.
-    pub title: String,
+    pub title: Cow<'a, str>,
     /// What a row is called: `requirement`, `Party`.
     pub row: &'static str,
     /// What a row's detail is called: `citation`, `ends`.
@@ -59,10 +69,10 @@ pub struct Sheet {
     /// Every state a row may be in, in the order the tally counts them.
     pub states: &'static [&'static str],
     /// A row per thing it presents, in the Report's order.
-    pub lines: Vec<Line>,
+    pub lines: Vec<Line<'a>>,
 }
 
-impl Sheet {
+impl Sheet<'_> {
     /// The first two levels as section 25's JSON — the title, the word a
     /// row's detail is called, the tally of every state in the Report's
     /// order and the rows — and, where `row` names one, that row in full as
@@ -72,7 +82,23 @@ impl Sheet {
     /// # Errors
     /// Where no row is named `row`, naming those there are.
     pub fn answered(&self, row: Option<&str>) -> Result<Value, String> {
-        let tally: Vec<Value> = self
+        let full = row
+            .map(|name| {
+                self.lines
+                    .iter()
+                    .find(|line| line.name == name)
+                    .map(full)
+                    .ok_or_else(|| {
+                        Refusal::NoneNamed {
+                            what: self.row,
+                            name,
+                            names: self.lines.iter().map(|line| &*line.name).collect(),
+                        }
+                        .to_string()
+                    })
+            })
+            .transpose()?;
+        let tally = self
             .states
             .iter()
             .map(|state| {
@@ -84,44 +110,34 @@ impl Sheet {
                 json!({ "state": state, "count": count })
             })
             .collect();
-        let rows: Vec<Value> = self
+        let rows = self
             .lines
             .iter()
             .map(|line| json!({ "name": line.name, "detail": line.detail, "state": line.state }))
             .collect();
-        let mut answer = json!({
-            "title": self.title, "detail": self.detail, "tally": tally, "rows": rows,
-        });
-        if let Some(name) = row {
-            let line = self
-                .lines
-                .iter()
-                .find(|line| line.name == name)
-                .ok_or_else(|| {
-                    let names: Vec<&str> =
-                        self.lines.iter().map(|line| line.name.as_str()).collect();
-                    format!(
-                        "no {} is named '{name}'; there are: {}",
-                        self.row,
-                        names.join(", ")
-                    )
-                })?;
-            answer["full"] = full(line);
+        let mut answer = Map::with_capacity(5);
+        answer.insert("title".to_owned(), Value::from(&*self.title));
+        answer.insert("detail".to_owned(), Value::from(self.detail));
+        answer.insert("tally".to_owned(), Value::Array(tally));
+        answer.insert("rows".to_owned(), Value::Array(rows));
+        if let Some(full) = full {
+            answer.insert("full".to_owned(), full);
         }
-        Ok(answer)
+        Ok(Value::Object(answer))
     }
 }
 
 /// One row in full.
-fn full(line: &Line) -> Value {
-    json!({
+fn full(line: &Line<'_>) -> Value {
+    let mut full = json!({
         "name": line.name, "detail": line.detail, "state": line.state, "says": line.says,
-        "behind": line.behind.iter().map(behind).collect::<Vec<_>>(),
-        "actions": line.actions.iter().map(action).collect::<Vec<_>>(),
-    })
+    });
+    full["behind"] = line.behind.iter().map(behind).collect();
+    full["actions"] = line.actions.iter().map(action).collect();
+    full
 }
 
-fn behind(behind: &Behind) -> Value {
+fn behind(behind: &Behind<'_>) -> Value {
     match behind {
         Behind::Location { side, name } => {
             json!({ "kind": "location", "side": side.word(), "name": name })
@@ -137,7 +153,7 @@ fn behind(behind: &Behind) -> Value {
     }
 }
 
-fn action(action: &Action) -> Value {
+fn action(action: &Action<'_>) -> Value {
     let kind = action.kind().word();
     match action {
         Action::Configure { setting, says } => {

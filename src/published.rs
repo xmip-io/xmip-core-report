@@ -33,7 +33,7 @@ pub const MOODS: [&str; 7] = [
 #[derive(Clone, Debug)]
 pub struct Scope<'p> {
     /// The scope, whole: `xmip:///<cluster>/node/<name>/SendPort/orders`.
-    pub scope: &'p str,
+    pub whole: &'p str,
     /// Beneath the scope that published: `SendPort/orders`.
     pub beneath: &'p str,
     /// Each figure counted at it, read above the scopes beneath as its
@@ -56,9 +56,9 @@ impl<'p> Scope<'p> {
     /// (`ArtifactKind::stage`; ADR-0027, amendment 2026-12-09).
     #[must_use]
     pub fn staged(&self) -> Option<(Stage, String)> {
-        let last = artifact::artifacts(self.scope).pop()?;
+        let last = artifact::artifacts(self.whole).pop()?;
         let stage = last.kind.stage()?;
-        (last.scope == self.scope).then(|| (stage, last.name()))
+        (last.scope == self.whole).then(|| (stage, last.name()))
     }
 
     /// Its state: the mood the node says of it, [`Health::Fine`] where it
@@ -69,26 +69,28 @@ impl<'p> Scope<'p> {
     }
 
     /// What was found of it, `says`, followed by what the node says of it
-    /// beside its mood where it says something: written once, for every
-    /// Report that reads a publication.
+    /// beside its mood where it says something, written onto `says`:
+    /// written once, for every Report that reads a publication.
     #[must_use]
-    pub fn told(&self, says: String) -> String {
-        match self
+    pub fn told(&self, mut says: String) -> String {
+        if let Some(evidence) = self
             .said
             .map(|(_, evidence)| evidence)
             .filter(|evidence| !evidence.trim().is_empty())
         {
-            Some(evidence) => format!("{says} The node says of it: {evidence}."),
-            None => says,
+            says.push_str(" The node says of it: ");
+            says.push_str(evidence);
+            says.push('.');
         }
+        says
     }
 
-    /// Each of its figures, as what a row rests on.
+    /// Each of its figures, as what a row rests on, borrowing its scope.
     #[must_use]
-    pub fn behind(&self) -> Vec<Behind> {
+    pub fn behind(&self) -> Vec<Behind<'p>> {
         self.figures
             .iter()
-            .map(|(counted, value)| Behind::figure(self.scope, counted.word(), *value))
+            .map(|(counted, value)| Behind::figure(self.whole, counted.word(), *value))
             .collect()
     }
 }
@@ -122,7 +124,7 @@ pub fn at<'p>(publication: &'p Publication, scope: &'p str) -> Scope<'p> {
         .find(|record| record.scope == scope)
         .map(|record| (record.health, record.evidence.as_str()));
     Scope {
-        scope,
+        whole: scope,
         beneath: if beneath.is_empty() { scope } else { beneath },
         figures: BTreeMap::new(),
         said,

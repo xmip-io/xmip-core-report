@@ -17,10 +17,13 @@
 //! [`Reports::with`], and a regulation the Regulation Report takes with
 //! [`Reports::regulate`]. A Report not built is listed and says so.
 
+use std::fmt::{self, Debug, Formatter};
+
 use abi::operate::report;
 use serde_json::Value;
 
 use crate::quest::Installation;
+use crate::refusal::Refusal;
 use crate::regulation::{Regulation, RegulationReport};
 
 /// What a Report presents: Xmip's own fixed answer, so a closed set.
@@ -119,6 +122,18 @@ pub enum Data<'r> {
     Quest(Option<&'r dyn Probe>),
 }
 
+impl Debug for Data<'_> {
+    /// Each by what it holds; a probe by what its rows are called.
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Existing(reader) => f.debug_tuple("Existing").field(reader).finish(),
+            Self::Read(probe) => f.debug_tuple("Read").field(&probe.row()).finish(),
+            Self::Quest(Some(probe)) => f.debug_tuple("Quest").field(&probe.row()).finish(),
+            Self::Quest(None) => f.write_str("Quest(None)"),
+        }
+    }
+}
+
 impl<'r> Data<'r> {
     /// The kind it makes its Report.
     #[must_use]
@@ -204,7 +219,7 @@ pub trait LastProbes {
 /// one a module of its own reads, by its [`Probe`]; one a reader of its
 /// own presents, by its entrypoint; or one not built yet (ADR-0072,
 /// amendment 2026-12-09).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct Listed {
     /// The name an operator chooses it by: `Audit`.
     pub name: &'static str,
@@ -235,6 +250,15 @@ pub struct Reports {
     held: Vec<Box<dyn Report>>,
 }
 
+impl Debug for Reports {
+    /// Every Report by its name, in the list's order.
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        f.debug_list()
+            .entries(self.iter().map(Report::name))
+            .finish()
+    }
+}
+
 impl Reports {
     /// The same list with `report` added after every one held.
     ///
@@ -252,10 +276,11 @@ impl Reports {
     /// added.
     pub fn hold(&mut self, report: Box<dyn Report>) -> Result<(), String> {
         if self.named(report.name()).is_some() {
-            return Err(format!(
-                "a Report named '{}' is already held",
-                report.name()
-            ));
+            return Err(Refusal::AlreadyHeld {
+                what: "Report",
+                name: report.name(),
+            }
+            .to_string());
         }
         self.held.push(report);
         Ok(())

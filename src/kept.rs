@@ -9,6 +9,8 @@
 //! server someone else runs keeps, and which the Storage nodes it lists
 //! keep.
 
+use configure::storage::StorageAddress;
+
 use crate::finding::Behind;
 use crate::quest::{AtRest, Installation};
 
@@ -30,37 +32,34 @@ pub const NO_RETENTION_SAID: &str = "A node keeps what it holds and reads no ret
 
 /// Where each of a node's data domains is kept.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Kept {
+pub struct Kept<'a> {
     /// The domains sealed on this node's embedded Storage node.
     pub sealed: Vec<&'static str>,
     /// Each domain on a database server someone else runs, as its
     /// `<domain>.storage` setting.
-    pub servers: Vec<Behind>,
+    pub servers: Vec<Behind<'a>>,
     /// The domains the Storage nodes this node lists keep.
     pub listed: Vec<&'static str>,
     /// The Storage nodes the node lists, as the `storage.nodes` setting.
-    pub nodes: Behind,
+    pub nodes: Behind<'a>,
 }
 
-impl Kept {
+impl<'a> Kept<'a> {
     /// Where `installation` keeps each of its data domains.
     #[must_use]
-    pub fn of(installation: &dyn Installation) -> Self {
+    pub fn of(installation: &'a dyn Installation) -> Self {
         let configuration = installation.configuration();
+        let nodes: Vec<&str> = configuration
+            .storage
+            .nodes
+            .iter()
+            .map(StorageAddress::as_str)
+            .collect();
         let mut kept = Self {
             sealed: Vec::new(),
             servers: Vec::new(),
             listed: Vec::new(),
-            nodes: Behind::setting(
-                "storage.nodes",
-                configuration
-                    .storage
-                    .nodes
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", "),
-            ),
+            nodes: Behind::setting("storage.nodes", nodes.join(", ")),
         };
         for (domain, _) in configuration.domains() {
             match installation.at_rest(domain) {
@@ -84,12 +83,12 @@ impl Kept {
 /// Where the node's audit is kept, as the settings behind a finding: its
 /// `[audit] storage`, where the node names one.
 #[must_use]
-pub fn audit_storage(installation: &dyn Installation) -> Vec<Behind> {
+pub fn audit_storage(installation: &dyn Installation) -> Vec<Behind<'_>> {
     installation
         .configuration()
         .audit
         .iter()
-        .map(|audit| Behind::setting("audit.storage", audit.storage.clone()))
+        .map(|audit| Behind::setting("audit.storage", audit.storage.as_str()))
         .collect()
 }
 

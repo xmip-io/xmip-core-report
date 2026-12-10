@@ -16,6 +16,7 @@ pub const PATIENT_OUTSIDE: &str = "Log, in the care provider's systems of record
 
 /// A requirement closed outside Xmip: always a gap, its one action saying
 /// what closes it today.
+#[derive(Clone, Copy, Debug)]
 pub struct ClosedOutside {
     /// What it asks, in a few words.
     pub name: &'static str,
@@ -36,7 +37,7 @@ impl Requirement for ClosedOutside {
         self.citation
     }
 
-    fn probe(&self, _: &dyn Installation) -> Finding {
+    fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
         Finding::gap(self.says, Vec::new(), vec![Action::outside(self.action)])
     }
 }

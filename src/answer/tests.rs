@@ -156,6 +156,11 @@ fn installation() -> Composed {
         .kept("runtime", AtRest::Server("postgresql"))
 }
 
+#[expect(
+    clippy::panic_in_result_fn,
+    reason = "a test's opening: the refusal is what a test reads, and an answer whose time is \
+              not the probe's fails the test there"
+)]
 fn open(report: &str, parameter: Option<&str>, row: Option<&str>) -> Result<Value, String> {
     let reports = sampled();
     opened(&reports, report, parameter, row, &installation()).map(|(text, took)| {

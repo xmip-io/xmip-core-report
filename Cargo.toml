@@ -53,5 +53,11 @@ codec = { workspace = true }
 # Report reading a cluster's file whole is tested.
 configure = { workspace = true, features = ["test-support"] }
 
+[features]
+# The installation a test composes and the list of Reports a test composes
+# (`fixture`), for this crate's tests and those of each Report beneath it.
+# Never in a production build.
+test-support = []
+
 [lints]
 workspace = true

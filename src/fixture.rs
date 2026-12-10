@@ -30,12 +30,16 @@ use crate::regulation::{Probed, Regulation, RegulationQuest, RegulationReport, R
 
 /// A list as a test composes it: a Report a reader of its own presents,
 /// `Audit`; the Regulation Report and the Firewall & Proxy Report a Quest
-/// probes; and one not built yet, `Security`, in that order. Xmip's own list is
-/// composed above the Reports, by xmip-core-operate.
+/// probes; and one not built yet, `Security`, in that order. Xmip's own
+/// list is composed above the Reports, by xmip-core-operate.
 ///
 /// # Panics
 /// Never: each is named once.
 #[must_use]
+#[expect(
+    clippy::expect_used,
+    reason = "the four names are this function's own and differ, so the list refuses none"
+)]
 pub fn reports() -> Reports {
     let audit = Listed {
         name: "Audit",
@@ -52,7 +56,7 @@ pub fn reports() -> Reports {
         .and_then(|reports| reports.with(Box::new(RegulationReport::default())))
         .and_then(|reports| reports.with(Box::new(FirewallReport)))
         .and_then(|reports| reports.with(Box::new(security)))
-        .expect("each is named once")
+        .expect("each Report should be named once")
 }
 
 /// The `[service]` every test's configuration opens with: node `d`.
@@ -64,6 +68,7 @@ pub const LOCATIONS: &str = "[[receive_locations]]\nname = \"in\"\naddress = \"h
 
 /// The installation: every wire undeclared, every domain sealed, no
 /// certificate read and the node not running unless said otherwise.
+#[derive(Debug)]
 pub struct Composed {
     configuration: XmipConfigurationDocument,
     wires: BTreeMap<&'static str, Wire>,
@@ -97,20 +102,31 @@ impl Composed {
     /// # Panics
     /// Where the file does not read as a cluster's: a test's mistake.
     #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "a test writes the cluster it composes; one that does not read is its mistake"
+    )]
     pub fn cluster(cluster: &str, mechanisms: Vec<Mechanism>) -> Self {
-        let nodes = configure::cluster::nodes(cluster).expect("reads");
-        let slice = configure::slice(cluster, &nodes[0]).expect("slices");
+        let nodes = configure::cluster::nodes(cluster).expect("the test's cluster should read");
+        let first = nodes
+            .first()
+            .expect("the test's cluster should name a node");
+        let slice = configure::slice(cluster, first).expect("its first node should slice");
         Self {
-            cluster: Some(cluster.to_string()),
+            cluster: Some(cluster.to_owned()),
             mechanisms,
             ..Self::configured(&slice)
         }
     }
 
     /// The node `text` configures, the rest as [`Composed`] says.
+    #[expect(
+        clippy::expect_used,
+        reason = "a test writes the tables it composes; tables that do not read are its mistake"
+    )]
     fn configured(text: &str) -> Self {
         Self {
-            configuration: parse_toml(text).expect("parses"),
+            configuration: parse_toml(text).expect("the test's tables should read"),
             wires: BTreeMap::new(),
             at_rest: BTreeMap::new(),
             certificates: Vec::new(),
@@ -127,12 +143,14 @@ impl Composed {
     }
 
     /// The node running, publishing `publication`.
+    #[must_use]
     pub fn publishing(mut self, publication: Publication) -> Self {
         self.publication = Some(publication);
         self
     }
 
     /// The certificate `held` read, after those read before it.
+    #[must_use]
     pub fn holding(mut self, held: HeldCertificate) -> Self {
         self.certificates.push(held);
         self
@@ -153,26 +171,25 @@ impl Composed {
     }
 
     /// What the Quest given `regulation` alone finds of it: a regulation
-    /// module's.
-    ///
-    /// # Panics
-    /// Never: one regulation is always held alone.
+    /// module's. It borrows the regulation's words and what it read here.
     #[must_use]
-    pub fn probed_with(&self, regulation: Box<dyn Regulation>) -> Probed {
-        let name = regulation.name().to_string();
-        let regulations = Regulations::default().with(regulation).expect("held alone");
-        self.probed_among(&regulations, &name)
+    pub fn probed_with<'a>(&'a self, regulation: &'a dyn Regulation) -> Probed<'a> {
+        RegulationQuest::alone(regulation).probe(self)
     }
 
     /// What the Quest given the regulation `name` among `regulations` finds
     /// of it.
     ///
     /// # Panics
-    /// Where none of `regulations` is named so.
+    /// Where none of `regulations` is named so: a test's mistake.
     #[must_use]
-    pub fn probed_among(&self, regulations: &Regulations, name: &str) -> Probed {
+    #[expect(
+        clippy::expect_used,
+        reason = "a test names the regulation it probes; one not held is its mistake"
+    )]
+    pub fn probed_among<'a>(&'a self, regulations: &'a Regulations, name: &str) -> Probed<'a> {
         RegulationQuest::of(regulations, name)
-            .expect("held")
+            .expect("the test should name a regulation it holds")
             .probe(self)
     }
 }
@@ -200,7 +217,7 @@ impl Installation for Composed {
     fn publication(&self) -> Result<Publication, String> {
         self.publication
             .clone()
-            .ok_or_else(|| "node d does not answer here".to_string())
+            .ok_or_else(|| "node d does not answer here".to_owned())
     }
 
     fn cluster(&self) -> Option<&str> {
@@ -253,6 +270,10 @@ impl Installation for Composed {
 ///
 /// # Panics
 /// Where one is not, naming it and what it said.
+#[expect(
+    clippy::expect_used,
+    reason = "each name the regulations list is one they hold"
+)]
 pub fn held_to_its_words(regulations: &Regulations) {
     let installations = [
         Composed::of(LOCATIONS),
@@ -261,8 +282,10 @@ pub fn held_to_its_words(regulations: &Regulations) {
             .kept("runtime", AtRest::StorageNodes),
     ];
     for name in regulations.names() {
-        let regulation = regulations.named(name).expect("held");
-        let mut words = vec![regulation.title().to_string()];
+        let regulation = regulations
+            .named(name)
+            .expect("a name the regulations list should be held");
+        let mut words = vec![regulation.title().to_owned()];
         for installation in &installations {
             let probed = installation.probed_among(regulations, name);
             let rows: Vec<_> = probed.rows().collect();
@@ -276,7 +299,7 @@ pub fn held_to_its_words(regulations: &Regulations) {
             named.dedup();
             assert_eq!(named.len(), rows.len(), "{name}: a name is unique");
             for found in rows.iter().filter_map(|row| probed.requirement(row.name)) {
-                words.push(found.name.clone());
+                words.push(found.name.to_owned());
                 words.push(found.finding.says().to_string());
                 words.extend(
                     found
@@ -306,6 +329,7 @@ pub fn held_to_its_words(regulations: &Regulations) {
 /// hold none of Xmip's (ADR-0072, amendment 2026-12-09): the wire, where
 /// each domain is kept, and a record behind what is always so.
 #[cfg(test)]
+#[derive(Clone, Copy, Debug)]
 pub struct Sample;
 
 #[cfg(test)]
@@ -341,7 +365,8 @@ mod sample {
 
     /// Where each domain is kept: a gap closed outside Xmip where a server
     /// someone else runs keeps one.
-    pub struct AtRestSampled;
+    #[derive(Clone, Copy, Debug)]
+    pub(super) struct AtRestSampled;
 
     impl Requirement for AtRestSampled {
         fn name(&self) -> &'static str {
@@ -352,7 +377,7 @@ mod sample {
             "Article 2"
         }
 
-        fn probe(&self, installation: &dyn Installation) -> Finding {
+        fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
             let kept = Kept::of(installation);
             if kept.servers.is_empty() {
                 return Finding::evidence("Xmip seals every record it keeps.", Vec::new());
@@ -366,7 +391,8 @@ mod sample {
     }
 
     /// Always so, by a record of Xmip's own.
-    pub struct Offline;
+    #[derive(Clone, Copy, Debug)]
+    pub(super) struct Offline;
 
     impl Requirement for Offline {
         fn name(&self) -> &'static str {
@@ -377,10 +403,10 @@ mod sample {
             "Article 3"
         }
 
-        fn probe(&self, _: &dyn Installation) -> Finding {
+        fn probe<'a>(&'a self, _: &'a dyn Installation) -> Finding<'a> {
             Finding::evidence(
                 "Xmip sends nothing its configuration does not ask for.",
-                vec![Behind::Record("ADR-0045".to_string())],
+                vec![Behind::Record("ADR-0045")],
             )
         }
     }
