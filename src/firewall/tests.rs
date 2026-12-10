@@ -256,13 +256,13 @@ fn every_crossing_is_tried_counted_and_set_out_by_its_state_what_is_blocked_firs
             (&json!(one.cause()), &json!(one.state.words()))
         );
     }
-    let mut named: Vec<&str> = lines
+    let mut distinct: Vec<&str> = lines
         .iter()
         .filter_map(|line| line["name"].as_str())
         .collect();
-    named.sort_unstable();
-    named.dedup();
-    assert_eq!(named.len(), lines.len(), "a row's name is unique");
+    distinct.sort_unstable();
+    distinct.dedup();
+    assert_eq!(distinct.len(), lines.len(), "a row's name is unique");
 
     let used = lines[2]["name"].as_str().expect("a name");
     assert_eq!(

@@ -19,14 +19,21 @@ impl Composed {
     /// Where the file, its slice or the firewall does not read: a test's
     /// mistake.
     #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "a test writes the cluster and firewall it composes; one that does not read is \
+                  its mistake"
+    )]
     pub fn sliced(cluster: &str, node: &str, firewall: Option<&str>) -> Self {
-        let firewall = firewall.map(|text| Firewall::read(text).expect("the firewall reads"));
+        let firewall =
+            firewall.map(|text| Firewall::read(text).expect("the firewall should read"));
         Self {
-            cluster: Some(cluster.to_string()),
-            crossings: every_crossing(cluster, firewall.as_ref()).expect("crossed"),
+            cluster: Some(cluster.to_owned()),
+            crossings: every_crossing(cluster, firewall.as_ref())
+                .expect("every crossing should be found"),
             firewall,
-            proxied: xproxy::configured(cluster).expect("each node's [proxy]"),
-            ..Self::configured(&slice(cluster, node).expect("sliced"))
+            proxied: xproxy::configured(cluster).expect("each node's [proxy] should read"),
+            ..Self::configured(&slice(cluster, node).expect("the node should slice"))
         }
     }
 
@@ -42,8 +49,13 @@ impl Composed {
     /// # Panics
     /// Where the settings do not read: a test's mistake.
     #[must_use]
+    #[expect(
+        clippy::expect_used,
+        reason = "a test writes the settings it composes; settings that do not read are its \
+                  mistake"
+    )]
     pub fn proxies(mut self, text: &str) -> Self {
-        self.proxies = Some(Proxies::read(text).expect("the settings read"));
+        self.proxies = Some(Proxies::read(text).expect("the settings should read"));
         self
     }
 
