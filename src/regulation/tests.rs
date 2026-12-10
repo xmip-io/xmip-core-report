@@ -1,8 +1,8 @@
 use serde_json::json;
 
 use crate::finding::{Finding, State};
-use crate::fixture::{Composed, LOCATIONS};
-use crate::quest::{AtRest, Installation, Quest};
+use crate::fixture::{Composed, Sample, held_to_its_words};
+use crate::quest::{Installation, Quest};
 use crate::regulation::{Regulation, RegulationQuest, Regulations, Requirement, answered};
 
 /// A regulation a module adds: one requirement, not applicable anywhere.
@@ -40,21 +40,11 @@ impl Regulation for Added {
 
 #[test]
 fn a_module_adds_a_regulation_and_the_quest_takes_it_by_name() {
-    let regulations = Regulations::standard()
-        .with(Box::new(Added))
+    let regulations = Regulations::default()
+        .with(Box::new(Sample))
+        .and_then(|held| held.with(Box::new(Added)))
         .expect("added");
-    assert_eq!(
-        regulations.names().collect::<Vec<_>>(),
-        [
-            "GDPR",
-            "PDL",
-            "CLOUD Act",
-            "e-Evidence",
-            "Data Act",
-            "AI Act",
-            "Added"
-        ]
-    );
+    assert_eq!(regulations.names().collect::<Vec<_>>(), ["Sample", "Added"]);
     let quest = RegulationQuest::of(&regulations, "Added").expect("held");
     assert_eq!(quest.name(), "Regulation");
     let probed = quest.probe(&Composed::of(""));
@@ -80,9 +70,7 @@ fn a_second_regulation_of_one_name_is_refused() {
 
 #[test]
 fn the_report_answers_its_tally_in_the_states_words_and_the_citation_as_detail() {
-    let regulations = Regulations::standard()
-        .with(Box::new(Added))
-        .expect("added");
+    let regulations = Regulations::default().with(Box::new(Added)).expect("added");
     let probed = RegulationQuest::of(&regulations, "Added")
         .expect("held")
         .probe(&Composed::of(""));
@@ -106,70 +94,32 @@ fn the_report_answers_its_tally_in_the_states_words_and_the_citation_as_detail()
 }
 
 #[test]
-fn nothing_any_standard_regulation_says_judges_it() {
-    let regulations = Regulations::standard();
-    let installations = [
-        Composed::of(LOCATIONS),
-        Composed::of("").kept("runtime", AtRest::Server("postgresql")),
-        Composed::of("[audit]\nstorage = \"sqlite\"\nconnection = \"a.sqlite\"\n")
-            .kept("runtime", AtRest::StorageNodes),
-    ];
-    for name in regulations.names() {
-        let regulation = regulations.named(name).expect("held");
-        let mut words = vec![regulation.title().to_string()];
-        for installation in &installations {
-            let probed = installation.probed_by(name);
-            for found in probed.rows().filter_map(|row| probed.requirement(row.name)) {
-                words.push(found.name.clone());
-                words.push(found.finding.says().to_string());
-                words.extend(
-                    found
-                        .finding
-                        .actions()
-                        .iter()
-                        .map(|action| format!("{action:?}")),
-                );
-            }
-        }
-        // Compliant, conformant and certified, in each of their forms; an
-        // operator certificate is a secret, not a verdict. And what is
-        // presented says what Xmip does, never what it will (the owner,
-        // 2026-12-09): no "not yet", no "cannot yet".
-        for said in words {
-            let lower = said.to_lowercase();
-            for verdict in ["complian", "conform", "certifie", "certification"] {
-                assert!(!lower.contains(verdict), "{name}: '{said}' judges");
-            }
-            for promise in ["not yet", "cannot yet", "yet available"] {
-                assert!(!lower.contains(promise), "{name}: '{said}' promises");
-            }
-        }
-    }
+fn a_regulation_a_module_adds_is_held_to_its_words() {
+    held_to_its_words(
+        &Regulations::default()
+            .with(Box::new(Sample))
+            .and_then(|held| held.with(Box::new(Added)))
+            .expect("held"),
+    );
 }
 
 #[test]
-fn every_standard_regulation_names_each_requirement_once_and_cites_it() {
-    let regulations = Regulations::standard();
-    for name in regulations.names() {
-        let probed = Composed::of(LOCATIONS).probed_by(name);
-        let rows: Vec<_> = probed.rows().collect();
-        assert!(!rows.is_empty(), "{name}");
-        assert!(rows.iter().all(|row| !row.citation.is_empty()), "{name}");
-        let mut named: Vec<&str> = rows.iter().map(|row| row.name).collect();
-        named.sort_unstable();
-        named.dedup();
-        assert_eq!(named.len(), rows.len(), "{name}: a name is unique");
-    }
+fn a_regulation_held_after_another_is_refused_by_a_name_taken() {
+    let mut regulations = Regulations::default();
+    regulations.hold(Box::new(Added)).expect("held");
+    let refused = regulations.hold(Box::new(Added)).expect_err("refused");
+    assert!(refused.contains("'Added'"), "{refused}");
+    assert_eq!(regulations.names().collect::<Vec<_>>(), ["Added"]);
 }
 
 #[test]
 fn an_unknown_regulation_is_refused_naming_those_there_are() {
-    let regulations = Regulations::standard();
-    let refused = RegulationQuest::of(&regulations, "NIS2")
+    let regulations = Regulations::default().with(Box::new(Sample)).expect("held");
+    let refused = RegulationQuest::of(&regulations, "HIPAA")
         .err()
         .expect("refused");
     assert!(
-        refused.contains("'NIS2'") && refused.contains("GDPR"),
+        refused.contains("'HIPAA'") && refused.contains("Sample"),
         "{refused}"
     );
 }

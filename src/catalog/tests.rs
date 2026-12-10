@@ -1,7 +1,8 @@
-use abi::operate::{audit, dead_message};
+use abi::operate::audit;
 
-use crate::catalog::{Data, Kind, Report, Reports};
-use crate::regulation::RegulationReport;
+use crate::catalog::{Data, Kind, Listed, Report, Reports};
+use crate::fixture::{Sample, reports};
+use crate::regulation::{Regulation, RegulationReport, Requirement};
 
 /// A Report a module adds, holding what the test gives it.
 struct Added {
@@ -25,29 +26,6 @@ impl Report for Added {
 
 fn names(reports: &Reports) -> Vec<&str> {
     reports.iter().map(Report::name).collect()
-}
-
-/// The Security, Resilience and Dependency Reports are modules of their
-/// own, held after these by the runtime (ADR-0072, amendment 2026-12-09).
-#[test]
-fn the_standard_list_holds_every_report_quick_first() {
-    let reports = Reports::standard();
-    assert_eq!(
-        names(&reports),
-        [
-            "Audit",
-            "Dead Message Queue (DMQ)",
-            "Throughput and latency",
-            "Capacity",
-            "Expiring certificates and secrets",
-            "Parties",
-            "Regulation",
-            "Firewall",
-        ]
-    );
-    let kinds: Vec<Kind> = reports.iter().map(|held| held.data().kind()).collect();
-    assert_eq!(kinds[..6], [Kind::ExistingData; 6]);
-    assert_eq!(kinds[6..], [Kind::Quest; 2]);
 }
 
 #[test]
@@ -87,8 +65,29 @@ fn the_kind_follows_from_what_a_report_holds() {
 }
 
 #[test]
-fn a_module_adds_a_report_after_xmips_and_a_second_of_one_name_is_refused() {
-    let added = Reports::standard()
+fn an_entry_a_list_declares_is_a_report_by_its_name_alone() {
+    // A list above the Reports declares one a reader of its own presents,
+    // or one not built yet, without a type of its own (ADR-0072, amendment
+    // 2026-12-09).
+    let listed = Listed {
+        name: "Kept elsewhere",
+        covers: "What another reader presents.",
+        data: Data::Existing(Some(audit::AUDIT_READ_ENTRYPOINT)),
+    };
+    assert_eq!(
+        (listed.name(), listed.covers()),
+        ("Kept elsewhere", "What another reader presents.")
+    );
+    assert!(
+        matches!(listed.data(), Data::Existing(Some(read)) if read == audit::AUDIT_READ_ENTRYPOINT)
+    );
+    let held = Reports::default().with(Box::new(listed)).expect("held");
+    assert_eq!(names(&held), ["Kept elsewhere"]);
+}
+
+#[test]
+fn a_module_adds_a_report_after_those_held_and_a_second_of_one_name_is_refused() {
+    let added = reports()
         .with(Box::new(Added {
             name: "A module's own",
             data: Data::Quest(None),
@@ -119,65 +118,46 @@ fn a_module_adds_a_report_after_xmips_and_a_second_of_one_name_is_refused() {
     assert_eq!(names(&held), ["One"], "nothing added by a refusal");
 }
 
-#[test]
-fn every_quest_but_the_regulation_and_two_quick_reports_are_not_yet_available() {
-    let reports = Reports::standard();
-    let unavailable: Vec<&str> = reports
-        .iter()
-        .filter(|held| !held.data().available())
-        .map(Report::name)
-        .collect();
-    assert_eq!(
-        unavailable,
-        [
-            "Throughput and latency",
-            "Capacity",
-            "Expiring certificates and secrets",
-            "Parties",
-            "Firewall",
-        ]
-    );
-    for (name, reader) in [
-        ("Audit", audit::AUDIT_READ_ENTRYPOINT),
-        (
-            "Dead Message Queue (DMQ)",
-            dead_message::DEAD_MESSAGES_ENTRYPOINT,
-        ),
-    ] {
-        let held = reports.named(name).expect("listed");
-        assert!(
-            matches!(held.data(), Data::Existing(Some(read)) if read == reader),
-            "{name} is read by {reader}"
-        );
-    }
-    assert!(matches!(
-        reports.named("Regulation").expect("listed").data(),
-        Data::Quest(Some(_))
-    ));
-}
+/// A regulation a module of its own adds, asking nothing.
+struct Regulated;
 
-#[test]
-fn no_report_says_an_installation_meets_anything() {
-    for held in Reports::standard().iter() {
-        for said in [held.name(), held.covers()] {
-            let lower = said.to_lowercase();
-            // "certified", not "certif": a Report of certificates is no
-            // verdict (ADR-0072 clause 8).
-            for verdict in ["complian", "conform", "certified"] {
-                assert!(!lower.contains(verdict), "'{said}' judges");
-            }
-        }
+impl Regulation for Regulated {
+    fn name(&self) -> &'static str {
+        "Regulated"
+    }
+
+    fn title(&self) -> &'static str {
+        "A regulation in a module of its own"
+    }
+
+    fn requirements(&self) -> &[&dyn Requirement] {
+        &[]
     }
 }
 
+/// The choices the Regulation Report's parameter takes in `reports`.
+fn choices(reports: &Reports) -> Vec<String> {
+    let Some(Data::Quest(Some(probe))) = reports.named("Regulation").map(Report::data) else {
+        panic!("the Regulation Report probes");
+    };
+    let (_, choices) = probe.parameter().expect("a parameter");
+    choices.into_iter().map(str::to_string).collect()
+}
+
 #[test]
-fn what_a_report_covers_is_said_of_the_report_and_never_of_who_named_it() {
-    for held in Reports::standard().iter() {
-        let covers = held.covers();
-        assert!(covers.ends_with('.'), "'{covers}' is a sentence");
-        // Who decided what is the records'; a surface shows the Report.
-        for history in ["the owner", "named by", "2026-"] {
-            assert!(!covers.to_lowercase().contains(history), "'{covers}'");
-        }
-    }
+fn a_regulation_a_module_adds_is_the_regulation_reports_last_choice_once() {
+    let mut listed = reports();
+    listed.regulate(Box::new(Sample)).expect("taken");
+    listed.regulate(Box::new(Regulated)).expect("taken");
+    let taken = choices(&listed);
+    assert_eq!(taken, ["Sample", "Regulated"]);
+    let refused = listed
+        .regulate(Box::new(Regulated))
+        .expect_err("one name once");
+    assert!(refused.contains("'Regulated'"), "{refused}");
+    assert_eq!(choices(&listed).len(), taken.len(), "nothing added");
+    let none = Reports::default()
+        .regulate(Box::new(Regulated))
+        .expect_err("no Regulation Report");
+    assert!(none.contains("no Regulation Report"), "{none}");
 }

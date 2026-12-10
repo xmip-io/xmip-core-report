@@ -1,24 +1,24 @@
 //! What the Reports reading a cluster's file whole share — Resilience,
-//! Security and Dependency (ADR-0072, amendment 2026-12-09): each is a
-//! [`Whole`], listed as a Quest probes it and opened as every opened Report
-//! answers, a [`Sheet`] of findings, on the cluster's file the installation
-//! was read from, which a node's own document cannot stand in for.
+//! Security and Dependency (ADR-0072, amendment 2026-12-09): each opens as
+//! a [`Whole`], the [`Probe`] a list holds it by
+//! (`Data::Quest(Some(..))` in a [`crate::catalog::Listed`]), answering as
+//! every opened Report answers, a [`Sheet`] of findings, on the cluster's
+//! file the installation was read from, which a node's own document cannot
+//! stand in for.
 
 use serde_json::Value;
 
-use crate::catalog::{Data, Probe, Report};
+use crate::catalog::Probe;
 use crate::finding::State;
 use crate::quest::Installation;
 use crate::sheet::{Line, Sheet};
 
-/// A Report reading a cluster's file whole: what it is listed by, the
-/// words its rows go by, and how it reads the file.
+/// A Report reading a cluster's file whole, as it opens: the name a
+/// refusal says it by, the words its rows go by, and how it reads the file.
 #[derive(Clone, Copy)]
 pub struct Whole {
     /// The name it is listed and opened by.
     pub name: &'static str,
-    /// What it covers, in a sentence.
-    pub covers: &'static str,
     /// What one row is called.
     pub row: &'static str,
     /// What a row's detail is called.
@@ -30,20 +30,6 @@ pub struct Whole {
     /// Its rows: the cluster's file read whole, with the installation it
     /// was read for.
     pub lines: fn(&str, &dyn Installation) -> Result<Vec<Line>, String>,
-}
-
-impl Report for Whole {
-    fn name(&self) -> &str {
-        self.name
-    }
-
-    fn covers(&self) -> &str {
-        self.covers
-    }
-
-    fn data(&self) -> Data<'_> {
-        Data::Quest(Some(self))
-    }
 }
 
 impl Probe for Whole {
@@ -103,7 +89,7 @@ mod tests {
         let refused = super::cluster(&own, "Resilience").expect_err("a node's own");
         assert!(refused.contains("cluster.xmip"), "{refused}");
         let cluster = configure::fixture::test_cluster();
-        let whole = Composed::cluster(&cluster.text);
+        let whole = Composed::cluster(&cluster.text, Vec::new());
         assert_eq!(
             super::cluster(&whole, "Resilience"),
             Ok(cluster.text.as_str())

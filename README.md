@@ -26,19 +26,23 @@ which a module adds its own `Regulation`. Each requirement cites its
 article and is found as evidence, a gap or not applicable, with the
 Locations, Streams, settings and records behind it and the actions that
 close a gap, which the operator applies. It never judges whether an
-installation meets a regulation. Xmip's own are GDPR (the General Data
-Protection Regulation), `gdpr.rs`, the first; PDL, `pdl.rs`; the CLOUD
-Act, `cloud_act.rs`; e-Evidence, `e_evidence.rs`; the Data Act's Chapter
-VII, `data_act.rs`; and the AI Act, `ai_act.rs` (ADR-0072, amendment
-2026-12-08). What more than one asks is probed once: the four exposure
-requirements the CLOUD Act, e-Evidence and the Data Act cite
-(`exposure.rs`), encryption in transit (`encryption_in_transit.rs`), where
-each data domain is kept (`kept.rs`), and a requirement Xmip does not close
-itself, whose action says what closes it outside Xmip today (`outside.rs`;
-ADR-0072, amendment 2026-12-09).
+installation meets a regulation.
+
+This crate names no regulation: each is a module of its own,
+`xmip-core-report-gdpr` and its siblings under this folder, and
+`xmip-core-operate` composes the twenty-three every surface offers
+(ADR-0072, amendment 2026-12-09). What more than one regulation asks is
+probed once here: encryption in transit (`encryption_in_transit.rs`),
+where each data domain is kept (`kept.rs`), who holds a role
+(`granted.rs`) and a requirement Xmip does not close itself, whose action
+says what closes it outside Xmip today (`outside.rs`); the four exposure
+requirements are `xmip-core-report-exposure`'s, and the safeguards several
+ask alike `xmip-core-report-safeguard`'s. `fixture.rs` composes an
+installation for any module's tests and holds every regulation to its
+words.
 
 ```rust
-let regulations = Regulations::standard();
+let regulations = Regulations::default().with(Gdpr)?;
 let probed = RegulationQuest::of(&regulations, "GDPR")?.probe(&installation);
 let tally = probed.tally();                      // the regulation
 for row in probed.rows() { /* name, citation, state */ }  // its requirements
@@ -48,16 +52,35 @@ let one = probed.requirement("Encryption at rest");       // one requirement
 ## Every Report in one list
 
 `Reports` (`catalog.rs`) is the list (ADR-0072, amendment 2026-11-10),
-Xmip's own in `Reports::standard()` and a module's added with
-`Reports::with`; a `Report` has a name, what it covers, and its `Data`. Its
-kind follows from that data and nothing else:
+composed above the Reports by whatever lists them — Xmip's own by
+xmip-core-operate (`src/reports.rs`), which carries it into the runtime's
+list — and a module's added with `Reports::with`; a `Report` has a name,
+what it covers, and its `Data`, and `Listed` declares one by those three
+alone. `Reports::default()` holds none. Each Report built is a module of
+its own beneath this one (ADR-0072, amendment 2026-12-09), and this module
+depends on none of them. Its kind follows from that data and nothing else:
 
 - `Data::Existing` presents data that already exists — `Kind::ExistingData`,
   shown *Report* — named by the `xmip_operate.h` entrypoint of the reader
   that presents it.
 - `Data::Read` presents data that already exists and no view presents —
   `Kind::ExistingData` too — through a `Probe` that reads it, which section
-  25 opens itself (ADR-0072, amendment 2026-12-09).
+  25 opens itself (ADR-0072, amendment 2026-12-09): the Parties Report
+  ([xmip-core-report-parties](parties/README.md)), each Party a node
+  recognizes, how it reaches it and its identities; the Expiring
+  certificates and secrets Report
+  ([xmip-core-report-expiring](expiring/README.md)), each certificate the
+  node presents with its standing, handed in through
+  `Installation::certificates` as a `HeldCertificate`, and each secret it
+  names; and, of what the running node publishes now
+  (`Installation::publication`, read into rows once by `published.rs`),
+  the Throughput and latency Report
+  ([xmip-core-report-throughput](throughput/README.md)), what moved
+  through each Receive Location, Subscription and Send Port and the median
+  from a document's drop to its arrival, and the Capacity Report
+  ([xmip-core-report-capacity](capacity/README.md)), what Xmip Storage
+  keeps and how fast it grows, the room left and what waits in each
+  queue. A figure a row rests on is a `Behind::Figure`.
 - `Data::Quest` presents what a Quest probes first — `Kind::Quest`, shown
   *Probing report* — through a `Probe`, a Quest as a list holds it: its
   parameter and choices, what a row of its second level is called, its
@@ -74,27 +97,28 @@ Quest is listed as the Regulation Report, `RegulationReport`, its
 parameter the regulation, its row a requirement and its detail the
 citation, the example a module's Report follows.
 
-A Report reading a cluster's `cluster.xmip` whole is a `Whole`
-(`whole.rs`), taking no parameter, its rows findings in `State::WORDS`,
-refusing a node's own configuration (ADR-0072, amendment 2026-12-09). Three
-are Xmip's own, each a module of its own nested here, which
-xmip-core-operate, the library every surface loads, carries into the
-runtime's list after `Reports::standard()`, since a platform service
-depends on no technology: **Security**
-(`xmip-core-report-security`, `security/`), a row per node with its
-identity contexts and ADR-0022's clauses 3 and 4 evaluated on them;
-**Resilience** (`xmip-core-report-resilience`, `resilience/`), a row per
-part — each role, Xmip Storage, its standbys' lag and each piece of work —
-a gap where one node stands; and **Dependency**
-(`xmip-core-report-application-dependency`, `application-dependency/`), a
-row per Xmip Application with what it connects and every gap in it, its
+A Quest reading a cluster's `cluster.xmip` whole opens as a `Whole`
+(`whole.rs`), the `Probe` its `Listed` entry holds, taking no parameter,
+its rows findings in `State::WORDS`, refusing a node's own configuration
+(ADR-0072, amendment 2026-12-09): the file is handed in through
+`Installation::cluster`. Three are Xmip's own, each a module of its own
+nested here, which xmip-core-operate lists after the Firewall Report:
+the Security Report
+([xmip-core-report-security](security/README.md)), a row per node with
+its identity contexts and ADR-0022's clauses 3 and 4 evaluated on them;
+the Resilience Report
+([xmip-core-report-resilience](resilience/README.md)), a row per part —
+each role, Xmip Storage, its standbys' lag and each piece of work — a gap
+where one node stands; and the Dependency Report
+([xmip-core-report-application-dependency](application-dependency/README.md)),
+a row per Xmip Application with what it connects and every gap in it, its
 module named for its rows since the manifest's `dependency` is a module's
 own key. Each presents only: what it presents is read where its concern
 lives — `configure::residence` and `xcore::Residency`,
 `configure::redundancy`, `configure::dependency` — and the mechanisms a
 context is read by are the ones the program composing the installation
-links (`Installation::mechanisms`). Under `test-support`, `fixture` is the
-installation a test composes, for a Report module's tests.
+links (`Installation::mechanisms`), which a test hands
+`fixture::Composed::cluster`.
 
 `answer.rs` answers the list, or one entry of it by name, and one Report
 opened as JSON, as `xmip_operate.h` section 25 says: each kind's words, and
@@ -118,4 +142,11 @@ from the runtime itself as `xmip report`; every .NET surface reads it
 through `ReportCatalog` in `Xmip.Surface` (`xmip-core-operate`): PowerShell
 as `Get-XmipReport`, and the GUI, the web's and the desktop's alike, as the
 Reports view (`/reports`), each kind shown by a plain icon beside its name.
-Nothing composes an installation from a running node yet.
+The Throughput and latency and the Capacity Reports read what the node
+running on this computer publishes, asked at its local endpoint.
+
+## Tests
+
+Each test of this module and of each Report's module beneath it composes
+its installation with `fixture::Composed`, and this module's tests a list
+with `fixture::reports()`, both placed once here.

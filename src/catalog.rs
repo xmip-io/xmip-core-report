@@ -9,15 +9,19 @@
 //! declares a kind of its own and nothing reads one from a name. A quick
 //! Report is presented by a reader of its own, or read and answered by
 //! section 25's open as a Quest's is, its [`Probe`] reading what exists and
-//! probing nothing (amendment 2026-12-09). Xmip's own are
-//! [`Reports::standard`], and a module adds a Report or a Quest with
-//! [`Reports::with`]. A Report not built is listed and says so.
+//! probing nothing (amendment 2026-12-09). The list is composed above the
+//! Reports, by whatever lists them — Xmip's own by the runtime — each
+//! Report a module of its own beneath this one, held through the
+//! [`Report`] seam, or an entry declared by its name alone, [`Listed`]
+//! (amendment 2026-12-09); a module adds a Report or a Quest with
+//! [`Reports::with`], and a regulation the Regulation Report takes with
+//! [`Reports::regulate`]. A Report not built is listed and says so.
 
-use abi::operate::{audit, dead_message, report};
+use abi::operate::report;
 use serde_json::Value;
 
 use crate::quest::Installation;
-use crate::regulation::RegulationReport;
+use crate::regulation::{Regulation, RegulationReport};
 
 /// What a Report presents: Xmip's own fixed answer, so a closed set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -91,6 +95,13 @@ pub trait Report: Send + Sync {
     /// What it holds, which its kind and whether it is available follow
     /// from.
     fn data(&self) -> Data<'_>;
+
+    /// The Regulation Report, where this is it: how a regulation a module
+    /// adds reaches its choices ([`Reports::regulate`]). None for every
+    /// other Report.
+    fn regulated(&mut self) -> Option<&mut RegulationReport> {
+        None
+    }
 }
 
 /// What a Report holds.
@@ -189,15 +200,21 @@ pub trait LastProbes {
     }
 }
 
-/// One of Xmip's own Reports, other than the Regulation Report.
+/// A Report a list declares by its name, what it covers and what it holds:
+/// one a module of its own reads, by its [`Probe`]; one a reader of its
+/// own presents, by its entrypoint; or one not built yet (ADR-0072,
+/// amendment 2026-12-09).
 #[derive(Clone, Copy)]
-struct Own {
-    name: &'static str,
-    covers: &'static str,
-    data: Data<'static>,
+pub struct Listed {
+    /// The name an operator chooses it by: `Audit`.
+    pub name: &'static str,
+    /// What it covers, in a sentence.
+    pub covers: &'static str,
+    /// What it holds.
+    pub data: Data<'static>,
 }
 
-impl Report for Own {
+impl Report for Listed {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -211,77 +228,14 @@ impl Report for Own {
     }
 }
 
-/// Xmip's own Reports of data that already exists, in the order the list
-/// shows them (ADR-0072, amendment 2026-11-12: what an operator or an
-/// auditor asks, never a second copy of a view).
-const QUICK: [Own; 6] = [
-    Own {
-        name: "Audit",
-        covers: "What every Xmip program recorded, with each record's severity (information, \
-                 warning or error), action and phase, over a time range.",
-        data: Data::Existing(Some(audit::AUDIT_READ_ENTRYPOINT)),
-    },
-    // The abbreviation the bar shows beside the whole name, so a novice reads
-    // that they are the same (ADR-0072, amendment 2026-12-08).
-    Own {
-        name: "Dead Message Queue (DMQ)",
-        covers: "The Messages no Subscription matched, kept in each node's Dead Message Queue.",
-        data: Data::Existing(Some(dead_message::DEAD_MESSAGES_ENTRYPOINT)),
-    },
-    Own {
-        name: "Throughput and latency",
-        covers: "Each integration's deliveries and the time from a document's drop to its \
-                 arrival, and each send's steps, as the nodes measured them.",
-        data: Data::Existing(None),
-    },
-    Own {
-        name: "Capacity",
-        covers: "Each Storage node's size, each queue's depth, and how fast each grows.",
-        data: Data::Existing(None),
-    },
-    Own {
-        name: "Expiring certificates and secrets",
-        covers: "The certificates and secrets each node holds, and when each expires.",
-        data: Data::Existing(None),
-    },
-    Own {
-        name: "Parties",
-        covers: "The Parties each node recognizes, with the identities each is recognized by \
-                 and presented with.",
-        data: Data::Existing(None),
-    },
-];
-
-/// Xmip's own Report a Quest probes for after the Regulation Report: none
-/// built yet. The Security, Resilience and Dependency Reports, each reading
-/// a cluster's file whole, are modules of their own, which
-/// xmip-core-operate carries into the runtime's list after it (ADR-0072,
-/// amendment 2026-12-09).
-const QUESTS: [Own; 1] = [Own {
-    name: "Firewall",
-    covers: "Every TCP and UDP port, every path a file-based Location touches and every \
-             protocol a node opens or reaches, inbound and outbound.",
-    data: Data::Quest(None),
-}];
-
-/// Every Report: Xmip's own and every one a module adds.
+/// Every Report a list holds, in the order it holds them: none to begin
+/// with ([`Reports::default`]), each added by whatever composes the list.
 #[derive(Default)]
 pub struct Reports {
     held: Vec<Box<dyn Report>>,
 }
 
 impl Reports {
-    /// Xmip's own: the quick ones, then the Regulation Report, then the
-    /// other Quests.
-    #[must_use]
-    pub fn standard() -> Self {
-        let own = |own: &Own| Box::new(*own) as Box<dyn Report>;
-        let mut held: Vec<Box<dyn Report>> = QUICK.iter().map(own).collect();
-        held.push(Box::new(RegulationReport::default()));
-        held.extend(QUESTS.iter().map(own));
-        Self { held }
-    }
-
     /// The same list with `report` added after every one held.
     ///
     /// # Errors
@@ -305,6 +259,23 @@ impl Reports {
         }
         self.held.push(report);
         Ok(())
+    }
+
+    /// Add `regulation` to the Regulation Report's choices, after every one
+    /// it takes: how a regulation in a module of its own reaches every
+    /// surface (ADR-0072, amendment 2026-12-09).
+    ///
+    /// # Errors
+    /// Where the list holds no Regulation Report, or it takes a regulation
+    /// of that name already, saying so; nothing is added.
+    pub fn regulate(&mut self, regulation: Box<dyn Regulation>) -> Result<(), String> {
+        match self.held.iter_mut().find_map(|held| held.regulated()) {
+            Some(report) => report.hold(regulation),
+            None => Err(format!(
+                "no Regulation Report is listed to take '{}'",
+                regulation.name()
+            )),
+        }
     }
 
     /// The Report named `name`, where one is held.

@@ -42,7 +42,8 @@ impl State {
     }
 }
 
-/// What a finding rests on: a Location, a Stream, a setting or a record.
+/// What a finding rests on: a Location, a Stream, a setting, a record or a
+/// figure a running node published.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Behind {
     /// A Receive (`side` [`Applies::Receive`]) or Send Location, by name.
@@ -55,6 +56,13 @@ pub enum Behind {
     /// A record of Xmip's own that says what Xmip does whatever a node's
     /// configuration says, by its name: `ADR-0045`.
     Record(String),
+    /// A figure a running node published, by the scope it is of, the word
+    /// of what it counts (`observe::Counted::word`) and its value then.
+    Figure {
+        scope: String,
+        counted: String,
+        value: u64,
+    },
 }
 
 impl Behind {
@@ -64,6 +72,16 @@ impl Behind {
         Self::Setting {
             key: key.into(),
             value: value.into(),
+        }
+    }
+
+    /// The figure of what `counted` counts at `scope`, `value` then.
+    #[must_use]
+    pub fn figure(scope: impl Into<String>, counted: impl Into<String>, value: u64) -> Self {
+        Self::Figure {
+            scope: scope.into(),
+            counted: counted.into(),
+            value,
         }
     }
 
@@ -89,7 +107,9 @@ impl Behind {
 }
 
 /// An action that closes a gap. The operator applies it; a Quest never
-/// does.
+/// does. Its kind is one of `action::ActionKind`'s, the one closed model
+/// every action is (ADR-0072 clause 5, folded into ADR-0052's amendment of
+/// 2026-12-09): never an act, since a Report only finds.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Action {
     /// A change to the node's configuration: the setting, and what to make
@@ -103,6 +123,15 @@ pub enum Action {
 }
 
 impl Action {
+    /// Its kind, as every action's is said.
+    #[must_use]
+    pub const fn kind(&self) -> action::ActionKind {
+        match self {
+            Self::Configure { .. } => action::ActionKind::Configure,
+            Self::Outside { .. } => action::ActionKind::Outside,
+        }
+    }
+
     /// Something done outside Xmip, saying what.
     #[must_use]
     pub fn outside(says: impl Into<String>) -> Self {

@@ -1,9 +1,96 @@
-[submodule "xmip-core-report-application-dependency"]
+[submodule "accounting-act"]
+	path = accounting-act
+	url = https://github.com/xmip-io/xmip-core-report-accounting-act.git
+[submodule "ai-act"]
+	path = ai-act
+	url = https://github.com/xmip-io/xmip-core-report-ai-act.git
+[submodule "application-dependency"]
 	path = application-dependency
 	url = https://github.com/xmip-io/xmip-core-report-application-dependency.git
-[submodule "xmip-core-report-resilience"]
+[submodule "assistance-and-access-act"]
+	path = assistance-and-access-act
+	url = https://github.com/xmip-io/xmip-core-report-assistance-and-access-act.git
+[submodule "capacity"]
+	path = capacity
+	url = https://github.com/xmip-io/xmip-core-report-capacity.git
+[submodule "cloud-act"]
+	path = cloud-act
+	url = https://github.com/xmip-io/xmip-core-report-cloud-act.git
+[submodule "data-act"]
+	path = data-act
+	url = https://github.com/xmip-io/xmip-core-report-data-act.git
+[submodule "dora"]
+	path = dora
+	url = https://github.com/xmip-io/xmip-core-report-dora.git
+[submodule "e-evidence"]
+	path = e-evidence
+	url = https://github.com/xmip-io/xmip-core-report-e-evidence.git
+[submodule "ehds"]
+	path = ehds
+	url = https://github.com/xmip-io/xmip-core-report-ehds.git
+[submodule "eidas"]
+	path = eidas
+	url = https://github.com/xmip-io/xmip-core-report-eidas.git
+[submodule "euci"]
+	path = euci
+	url = https://github.com/xmip-io/xmip-core-report-euci.git
+[submodule "executive-order-12333"]
+	path = executive-order-12333
+	url = https://github.com/xmip-io/xmip-core-report-executive-order-12333.git
+[submodule "expiring"]
+	path = expiring
+	url = https://github.com/xmip-io/xmip-core-report-expiring.git
+[submodule "exposure"]
+	path = exposure
+	url = https://github.com/xmip-io/xmip-core-report-exposure.git
+[submodule "fisa"]
+	path = fisa
+	url = https://github.com/xmip-io/xmip-core-report-fisa.git
+[submodule "fisa-702"]
+	path = fisa-702
+	url = https://github.com/xmip-io/xmip-core-report-fisa-702.git
+[submodule "gdpr"]
+	path = gdpr
+	url = https://github.com/xmip-io/xmip-core-report-gdpr.git
+[submodule "information-technology-act"]
+	path = information-technology-act
+	url = https://github.com/xmip-io/xmip-core-report-information-technology-act.git
+[submodule "investigatory-powers-act"]
+	path = investigatory-powers-act
+	url = https://github.com/xmip-io/xmip-core-report-investigatory-powers-act.git
+[submodule "ksf"]
+	path = ksf
+	url = https://github.com/xmip-io/xmip-core-report-ksf.git
+[submodule "national-intelligence-law"]
+	path = national-intelligence-law
+	url = https://github.com/xmip-io/xmip-core-report-national-intelligence-law.git
+[submodule "national-security-letter"]
+	path = national-security-letter
+	url = https://github.com/xmip-io/xmip-core-report-national-security-letter.git
+[submodule "nis2"]
+	path = nis2
+	url = https://github.com/xmip-io/xmip-core-report-nis2.git
+[submodule "parties"]
+	path = parties
+	url = https://github.com/xmip-io/xmip-core-report-parties.git
+[submodule "pdl"]
+	path = pdl
+	url = https://github.com/xmip-io/xmip-core-report-pdl.git
+[submodule "protective-security-act"]
+	path = protective-security-act
+	url = https://github.com/xmip-io/xmip-core-report-protective-security-act.git
+[submodule "resilience"]
 	path = resilience
 	url = https://github.com/xmip-io/xmip-core-report-resilience.git
-[submodule "xmip-core-report-security"]
+[submodule "safeguard"]
+	path = safeguard
+	url = https://github.com/xmip-io/xmip-core-report-safeguard.git
+[submodule "security"]
 	path = security
 	url = https://github.com/xmip-io/xmip-core-report-security.git
+[submodule "throughput"]
+	path = throughput
+	url = https://github.com/xmip-io/xmip-core-report-throughput.git
+[submodule "yarovaya-law"]
+	path = yarovaya-law
+	url = https://github.com/xmip-io/xmip-core-report-yarovaya-law.git

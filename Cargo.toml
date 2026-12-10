@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository = "https://github.com/xmip-io/xmip-core-report"
-description = "Reportable data contracts for Xmip, every Report in one list, the Quest seam and the Regulation Quest."
+description = "Reportable data contracts for Xmip: the opening every Report answers through — the list's seam, the answer, the one shape an opened Report answers, the Quest seam — and the Regulation Quest. Each other Report is a module of its own beneath it."
 
 [dependencies]
 xcore = { workspace = true }
@@ -15,21 +15,26 @@ configure = { workspace = true }
 # Report's reader named by its entrypoint, and each kind by its number in
 # xmip_operate.h section 25, both as the header declares them.
 abi = { workspace = true }
+# The kinds of action a finding names: xmip-core-action's one closed model
+# (ADR-0052, amendment 2026-12-09), so no Report keeps a second copy.
+action = { workspace = true }
 # The list and what a Quest found, answered as the header's JSON, in memory
 # only (ADR-0031 clause 2).
 serde_json = "1"
-
-[features]
-# An installation as a test composes it (`fixture`), for a Report module's
-# tests, linking the mechanisms a test stands in with
-# (`xcore::mechanism::stand_in`); never part of a production build.
-test-support = ["xcore/test-support"]
+# A certificate's standing, the capability's one reading of it (ADR-0034):
+# what the Installation seam hands a Report of each certificate the runtime
+# read (`quest::ReadCertificate`; ADR-0072, amendment 2026-12-09).
+provision = { workspace = true }
+# What a running node publishes of itself, observe's one reading of it,
+# and the stages its scopes sit beneath: what the Installation seam hands
+# a Report, and the one reading of it into rows (`published`; ADR-0072,
+# amendment 2026-12-09).
+observe = { workspace = true }
+node = { workspace = true }
 
 [dev-dependencies]
 # The test cluster a Report reading a cluster's file whole is tested on,
-# the Reference Environment (`configure::fixture`), and the mechanisms a
-# test stands in with (`xcore::mechanism::stand_in`).
+# the Reference Environment (`configure::fixture`).
 configure = { workspace = true, features = ["test-support"] }
-xcore = { workspace = true, features = ["test-support"] }
 
 [lints]

@@ -7,6 +7,13 @@ use crate::finding::{Action, Finding};
 use crate::quest::Installation;
 use crate::regulation::Requirement;
 
+/// What closes, today, every requirement that needs the patient a Message
+/// concerns, PDL's and the EHDS's among them: the care provider's systems
+/// of record name the patient, and Xmip's audit names the Messages.
+pub const PATIENT_OUTSIDE: &str = "Log, in the care provider's systems of record, which name the \
+                                   patient, each reading of patient data, and match Xmip's audit \
+                                   to it by the Messages and Streams each record names.";
+
 /// A requirement closed outside Xmip: always a gap, its one action saying
 /// what closes it today.
 pub struct ClosedOutside {

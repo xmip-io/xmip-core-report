@@ -129,15 +129,21 @@ fn behind(behind: &Behind) -> Value {
         Behind::Stream(stream) => json!({ "kind": "stream", "stream": stream.to_string() }),
         Behind::Setting { key, value } => json!({ "kind": "setting", "key": key, "value": value }),
         Behind::Record(record) => json!({ "kind": "record", "record": record }),
+        Behind::Figure {
+            scope,
+            counted,
+            value,
+        } => json!({ "kind": "figure", "scope": scope, "counted": counted, "value": value }),
     }
 }
 
 fn action(action: &Action) -> Value {
+    let kind = action.kind().word();
     match action {
         Action::Configure { setting, says } => {
-            json!({ "kind": "configure", "setting": setting, "says": says })
+            json!({ "kind": kind, "setting": setting, "says": says })
         }
-        Action::Outside { says } => json!({ "kind": "outside", "says": says }),
+        Action::Outside { says } => json!({ "kind": kind, "says": says }),
     }
 }
 

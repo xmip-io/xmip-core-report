@@ -20,8 +20,11 @@ icon and a Probing report icon, not the text*; ADR-0072, amendments
   been probed yet.
 
 Which a Report is follows from what it holds, never from its name. An
-entry not built yet is listed and says *not yet available*. The list is
-`Reports` in `src/catalog.rs`; a module adds a Report or a Quest to it.
+entry not built yet is listed and says *not yet available*. The list's
+seam is `Reports` in `src/catalog.rs`; Xmip's own list is composed above
+the Reports, by xmip-core-operate (`src/reports.rs`), which carries it into
+the runtime's list; each Report built is a module of its own, and a module
+adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 
 ## The list
 
@@ -29,15 +32,15 @@ entry not built yet is listed and says *not yet available*. The list is
 | --- | --- | --- | --- |
 | Audit | Report | What every Xmip program recorded, with each record's severity (information, warning or error), action and phase, over a time range. | Yes, presented by the audit's reader (`xmip_audit_read_v1`) |
 | Dead Message Queue (DMQ) | Report | The Messages no Subscription matched, kept in each node's Dead Message Queue. | Yes (`xmip_dead_messages_v1`) |
-| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Not yet: the nodes measure it; no reader presents it as a Report |
-| Capacity | Report | Each Storage node's size, each queue's depth, and how fast each grows. | Not yet |
-| Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Not yet |
-| Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Not yet: no reader presents them; the Topology draws them |
+| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Yes, read by section 25 itself from the running node: [xmip-core-report-throughput](../throughput/README.md) |
+| Capacity | Report | Each Storage node's size and how fast it grows, the room left beside it, and each queue's depth. | Yes, read by section 25 itself from the running node: [xmip-core-report-capacity](../capacity/README.md) |
+| Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself: [xmip-core-report-expiring](../expiring/README.md) |
+| Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Firewall | Probing report | Every TCP and UDP port, every path a file-based Location touches and every protocol a node opens or reaches, inbound and outbound. | Not yet |
-| Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Yes, below |
-| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Yes, below |
-| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Yes, below |
+| Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Yes, below: [xmip-core-report-security](../security/README.md) |
+| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Yes, below: [xmip-core-report-resilience](../resilience/README.md) |
+| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Yes, below: [xmip-core-report-application-dependency](../application-dependency/README.md) |
 
 The Dead Message Queue's Report carries its abbreviation beside its whole
 name, as the GUI's bar shows the view as DMQ, so a novice reads that the
@@ -137,8 +140,23 @@ one — `xmip-core-report-security`, `xmip-core-report-resilience` and
 opening here (the owner, 2026-12-09: *Prefer repos, modules instead of
 baking things into an existing module or repo where functionality, enums
 or objects does not belong*). A platform service depends on no
-technology, so xmip-core-operate, the library every surface loads,
-carries them into the runtime's list after the Firewall Report.
+technology, so xmip-core-operate, the library every surface loads, lists
+them among Xmip's own after the Firewall Report and carries the list into
+the runtime's.
+
+## The Reports each module of its own reads
+
+Each Report section 25 reads itself is a module of its own beneath this
+one, and its README says what it reads, how it reads it and how it is
+opened (ADR-0072, amendment 2026-12-09):
+
+- Throughput and latency:
+  [xmip-core-report-throughput](../throughput/README.md), with the time
+  from a document's drop to its arrival as the sending node measures it.
+- Capacity: [xmip-core-report-capacity](../capacity/README.md).
+- Parties: [xmip-core-report-parties](../parties/README.md).
+- Expiring certificates and secrets:
+  [xmip-core-report-expiring](../expiring/README.md).
 
 ## The Regulation Report
 
@@ -146,10 +164,17 @@ It presents what the Regulation Quest probes: the first Quest, and the
 seam every later one uses (ADR-0072). One Quest, the regulation its
 parameter — the General Data Protection Regulation (GDPR), PDL (Sweden's
 Patient Data Act), the CLOUD Act, e-Evidence, the Data Act's Chapter VII
-and the Artificial Intelligence Act, in that order on every surface
-(ADR-0072, amendment 2026-12-08), the second Network and Information
-Security Directive (NIS2) to follow — and a module may add one. For each
-of the regulation's
+and the Artificial Intelligence Act (ADR-0072, amendment 2026-12-08); the
+foreign laws that reach what a provider holds, FISA 702, FISA, Executive
+Order 12333, National Security Letters, the Investigatory Powers Act, the
+National Intelligence Law, the Yarovaya Law, the Assistance and Access Act
+and the IT Act; then the second Network and Information Security
+Directive (NIS2), the Digital Operational Resilience Act (DORA), eIDAS,
+the European Health Data Space (EHDS), EU classified information (EUCI),
+Säkerhetsskyddslagen, KSF and Bokföringslagen (amendment 2026-12-09), in
+that order on every surface. Each is a module of its own,
+`xmip-core-report-<name>` under this folder, which `xmip-core-operate`
+composes, and any module may add one. For each of the regulation's
 requirements the Quest probes for the evidence or the gap, or that it does
 not apply, and for the actions that close a gap; the operator applies an
 action, the Quest never does. The Report presents evidence and gaps and
@@ -182,11 +207,22 @@ and which carry its output, and the deployer's literacy, oversight,
 monitoring and logs, as gaps closed outside Xmip. The
 CLOUD Act, e-Evidence and the Data Act's Article 32 put their duties on
 providers, so the Quest probes an installation's exposure to them with four
-requirements written once (`exposure.rs`), each regulation citing them its
-own way: where what Xmip keeps is kept, who holds the keys, where Messages
-are sent, and nothing sent unasked — the last evidence behind a record,
-`ADR-0045`, rather than a setting. ADR-0072's amendment of 2026-12-08
-tables each. The runtime's
+requirements written once (`xmip-core-report-exposure`), each regulation
+citing them its own way: where what Xmip keeps is kept, who holds the keys,
+where Messages are sent, and nothing sent unasked — the last evidence
+behind a record, `ADR-0045`, rather than a setting. ADR-0072's amendment of
+2026-12-08 tables each.
+
+**The seventeen of 2026-12-09.** The nine foreign laws probe the same
+exposure, and encryption in transit where they reach a wire. NIS2, DORA,
+EHDS, EUCI, Säkerhetsskyddslagen and KSF share the safeguards of
+`xmip-core-report-safeguard` — unique identities and access by role as
+evidence, the audit as evidence behind `[audit] storage`, multifactor
+authentication, retention, backup, approved cryptography and security
+updates as gaps — beside duties closed outside Xmip. eIDAS shows each
+Location's signing, sealing and validation as a gap not yet declarable;
+Bokföringslagen shows where accounting records are kept, and for how long,
+as gaps. ADR-0072's amendment of 2026-12-09 tables each. The runtime's
 library opens it through `xmip_report_v1` (`xmip_operate.h` section 25)
 over a configuration file it composes the installation from, refusing a
 Report that cannot be opened before the file is read and a table whose
