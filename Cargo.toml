@@ -48,13 +48,9 @@ xproxy = { workspace = true }
 codec = { workspace = true }
 
 [dev-dependencies]
-# The test cluster, whose nodes the Firewall & Proxy Quest's tests are
-# written with.
-configure = { workspace = true, features = ["test-support"] }
-
-[dev-dependencies]
-# The test cluster a Report reading a cluster's file whole is tested on,
-# the Reference Environment (`configure::fixture`).
+# The test cluster, the Reference Environment (`configure::fixture`), whose
+# nodes the Firewall & Proxy Quest's tests are written with and on which a
+# Report reading a cluster's file whole is tested.
 configure = { workspace = true, features = ["test-support"] }
 
 [lints]
