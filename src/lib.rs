@@ -9,8 +9,8 @@
 //! What every regulation module reads is here: the wire
 //! ([`encryption_in_transit`]), what is kept where ([`kept`]), who holds a
 //! role ([`granted`]) and a requirement a node's configuration says nothing
-//! of ([`outside`]). The second is the Firewall & Proxy Quest
-//! ([`firewall`]; amendments 2026-12-08 and 2026-12-10): every crossing the
+//! of ([`outside`]). The Firewall & Proxy Quest belongs to
+//! `xmip-core-report-firewall` (amendment 2026-12-15): every crossing the
 //! cluster's nodes make or accept, open or blocked, by the firewall, the
 //! proxy or both, and why, beside what Xmip attempted across each, the
 //! crossing opened in full probed through its proxy (ADR-0079). Every
@@ -35,7 +35,6 @@ pub mod answer;
 pub mod catalog;
 pub mod encryption_in_transit;
 pub mod finding;
-pub mod firewall;
 #[cfg(any(test, feature = "test-support"))]
 pub mod fixture;
 pub mod granted;
@@ -51,7 +50,6 @@ pub mod whole;
 
 pub use catalog::{Data, Kind, LastProbes, Listed, Probe, Report, Reports};
 pub use finding::{Action, Behind, Finding, State};
-pub use firewall::{FirewallQuest, FirewallReport};
 pub use quest::{AtRest, HeldCertificate, Installation, Quest, ReadCertificate, Wire};
 pub use regulation::{
     Found, Probed, Regulation, RegulationQuest, RegulationReport, Regulations, Requirement, Row,

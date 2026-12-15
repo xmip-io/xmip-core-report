@@ -24,13 +24,12 @@ use xproxy::{Judged, Proxies};
 use observe::Publication;
 
 use crate::catalog::{Data, Listed, Reports};
-use crate::firewall::FirewallReport;
 use crate::quest::{AtRest, HeldCertificate, Installation, Quest, Wire};
 use crate::regulation::{Probed, Regulation, RegulationQuest, RegulationReport, Regulations};
 
 /// A list as a test composes it: a Report a reader of its own presents,
-/// `Audit`; the Regulation Report and the Firewall & Proxy Report a Quest
-/// probes; and one not built yet, `Security`, in that order. Xmip's own
+/// `Audit`; the Regulation Report a Quest probes; and one not built yet,
+/// `Security`, in that order. Xmip's own
 /// list is composed above the Reports, by xmip-core-operate.
 ///
 /// # Panics
@@ -38,7 +37,7 @@ use crate::regulation::{Probed, Regulation, RegulationQuest, RegulationReport, R
 #[must_use]
 #[expect(
     clippy::expect_used,
-    reason = "the four names are this function's own and differ, so the list refuses none"
+    reason = "the three names are this function's own and differ, so the list refuses none"
 )]
 pub fn reports() -> Reports {
     let audit = Listed {
@@ -54,7 +53,6 @@ pub fn reports() -> Reports {
     Reports::default()
         .with(Box::new(audit))
         .and_then(|reports| reports.with(Box::new(RegulationReport::default())))
-        .and_then(|reports| reports.with(Box::new(FirewallReport)))
         .and_then(|reports| reports.with(Box::new(security)))
         .expect("each Report should be named once")
 }

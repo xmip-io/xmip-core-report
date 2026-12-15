@@ -94,3 +94,6 @@
 [submodule "yarovaya-law"]
 	path = yarovaya-law
 	url = https://github.com/xmip-io/xmip-core-report-yarovaya-law.git
+[submodule "firewall"]
+	path = firewall
+	url = https://github.com/xmip-io/xmip-core-report-firewall.git

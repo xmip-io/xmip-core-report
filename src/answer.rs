@@ -28,7 +28,7 @@ pub const NOT_PROBED: &str = "not probed yet";
 /// What a Quest's entry says where its last probe could not be read.
 pub const UNREAD: &str = "last probe could not be read";
 
-/// Every Report in `reports`, each with its kind, and each Quest's last
+/// Every Report in `reports`, alphabetically by name, each with its kind and each Quest's last
 /// probe as `last` says it; or, where `report` names one, that one alone.
 /// Where `last` could not be read, every Report is listed all the same and
 /// the answer says why, as `unread`.
@@ -50,12 +50,13 @@ pub fn listed(
             })
         })
         .collect();
-    let entries: Vec<Value> = match report {
-        Some(report) => {
-            let held = held(reports, report).map_err(|refused| refused.to_string())?;
-            vec![entry(held, last)]
-        }
-        None => reports.iter().map(|held| entry(held, last)).collect(),
+    let entries: Vec<Value> = if let Some(report) = report {
+        let held = held(reports, report).map_err(|refused| refused.to_string())?;
+        vec![entry(held, last)]
+    } else {
+        let mut ordered: Vec<&dyn Report> = reports.iter().collect();
+        ordered.sort_by(|left, right| left.name().cmp(right.name()));
+        ordered.into_iter().map(|held| entry(held, last)).collect()
     };
     let mut answer = Value::Object(Map::with_capacity(3));
     answer["kinds"] = Value::Array(kinds);

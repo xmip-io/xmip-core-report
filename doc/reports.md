@@ -5,7 +5,7 @@ installation shows* when a Quest probes it.
 
 A Report presents existing data; a Quest probes for data to present in a
 Report (the owner, 2026-11-07; `doc/terminology.md`, *Report and Quest*).
-Every Report is in one list, on every surface, and each says which of the
+Every Report is in one list, alphabetically by name on every surface, and each says which of the
 two it is: a small icon where a surface draws one, its name where a surface
 shows text (the owner, 2026-11-10: *I just want the user to know that a
 report may go quicker than a report based on quests*; 2026-11-12: *Report
@@ -86,7 +86,7 @@ transports' configuration. A hand-written network document describes what
 someone believed the estate did when they wrote it, which is the failure
 mode this replaces.
 
-Its Quest, `FirewallQuest` (`firewall.rs`; ADR-0072, amendments
+Its Quest, `FirewallQuest` (`xmip-core-report-firewall/src/lib.rs`; ADR-0072, amendments
 2026-12-08 and 2026-12-10; ADR-0079), takes no parameter and probes every
 node of the cluster whose file it is opened over. Each **crossing** a node
 makes or accepts is a row — inbound first, its operate listener, its
