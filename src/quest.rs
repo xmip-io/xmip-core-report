@@ -80,7 +80,7 @@ pub trait Installation {
     /// (`xfirewall::crossings`); none where the node was not
     /// probed over a cluster's file. Why they could not be told, where the
     /// firewall the file names could not be read or its work not placed:
-    /// the Firewall & Proxy Quest's alone to refuse over, so every other
+    /// the Permission, Firewall & Proxy Quest's alone to refuse over, so every other
     /// Quest probes the file all the same.
     ///
     /// # Errors

@@ -37,7 +37,7 @@ adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 | Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself: [xmip-core-report-expiring](../expiring/README.md) |
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
-| Firewall & Proxy | Probing report | Every crossing a node makes or accepts, open or blocked, by the firewall, the proxy or both, and why; what Xmip attempted across it; and, through a proxy, the far end's certificate, its own or an inspecting proxy's. | Yes, below |
+| Permission, Firewall & Proxy | Probing report | Every crossing a node makes or accepts, open or blocked, by the firewall, the proxy or both, and why; what Xmip attempted across it; and, through a proxy, the far end's certificate, its own or an inspecting proxy's. | Yes, below |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Yes, below: [xmip-core-report-security](../security/README.md) |
 | Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Yes, below: [xmip-core-report-resilience](../resilience/README.md) |
 | Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Yes, below: [xmip-core-report-application-dependency](../application-dependency/README.md) |
@@ -55,7 +55,7 @@ taken out of the list on 2026-11-12 (the owner, the same day: *let's
 reflect over what is actually needed. Compile Time we can drop*; ADR-0072,
 amendment 2026-11-12).
 
-Two are mandatory: the Firewall & Proxy Report and the Security Report,
+Two are mandatory: the Permission, Firewall & Proxy Report and the Security Report,
 whose identity and isolation ADR-0022 clause 5 requires. A security review
 board asks for the first
 before Xmip is permitted onto a network, and an auditor for the second
@@ -72,7 +72,7 @@ for one node. Probing reads and changes nothing, so every role may probe;
 each probe is recorded in the audit with how long it took, and the newest
 record of each Report is the time its entry shows.
 
-## The Firewall & Proxy Report
+## The Permission, Firewall & Proxy Report
 
 A security review board asks for it before Xmip is permitted onto a
 network, and a user, a developer or an operator asks what is blocked and
@@ -148,18 +148,18 @@ proxy's is. The list answers from what is declared and counted, and
 probes nothing; the probe asks the proxy for the crossing's port or its
 protocol's own (open problem 478).
 
-The command line opens it as `xmip report 'Firewall & Proxy'
+The command line opens it as `xmip report 'Permission, Firewall & Proxy'
 --configuration <path> --node <node> --publication <path>`, PowerShell as
-`Get-XmipReport -Name 'Firewall & Proxy' -Configuration <path> -Node
+`Get-XmipReport -Name 'Permission, Firewall & Proxy' -Configuration <path> -Node
 <node> -Publication <path>`, both taking a publication's file, a name
 holding a space and an ampersand quoted, and the Reports view at
 `/reports?report=Firewall%20%26%20Proxy` with the publication it follows.
 An inbound attempt the machine's own firewall drops never reaches a node,
 so it is counted nowhere yet (open problem 465). The Reference
 Environment's firewall is
-`test/core/system-test/configuration/reference-environment-firewall.toml`
+`test/core/system-test/configuration/Common Recommended Environment.firewall`
 (ADR-0028, amendment 2026-12-08), and its proxy settings' stand-in
-`test/core/system-test/configuration/reference-environment-proxy.toml`.
+`test/core/system-test/configuration/Common Recommended Environment.proxy`.
 
 ## The Security Report: identity and isolation
 
@@ -221,7 +221,7 @@ opening here (the owner, 2026-12-09: *Prefer repos, modules instead of
 baking things into an existing module or repo where functionality, enums
 or objects does not belong*). A platform service depends on no
 technology, so xmip-core-operate, the library every surface loads, lists
-them among Xmip's own after the Firewall & Proxy Report and carries the
+them among Xmip's own after the Permission, Firewall & Proxy Report and carries the
 list into the runtime's.
 
 ## The Reports each module of its own reads

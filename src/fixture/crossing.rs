@@ -1,4 +1,4 @@
-//! The installation as the Firewall & Proxy Quest's tests compose it
+//! The installation as the Permission, Firewall & Proxy Quest's tests compose it
 //! (ADR-0072, amendments 2026-12-08 and 2026-12-10; ADR-0079): a node
 //! sliced from a cluster's file with every crossing its nodes make, behind
 //! the firewall that file names; what the nodes attempted across it; the

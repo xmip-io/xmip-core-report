@@ -9,7 +9,7 @@
 //! What every regulation module reads is here: the wire
 //! ([`encryption_in_transit`]), what is kept where ([`kept`]), who holds a
 //! role ([`granted`]) and a requirement a node's configuration says nothing
-//! of ([`outside`]). The Firewall & Proxy Quest belongs to
+//! of ([`outside`]). The Permission, Firewall & Proxy Quest belongs to
 //! `xmip-core-report-firewall` (amendment 2026-12-15): every crossing the
 //! cluster's nodes make or accept, open or blocked, by the firewall, the
 //! proxy or both, and why, beside what Xmip attempted across each, the

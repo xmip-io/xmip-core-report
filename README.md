@@ -99,7 +99,7 @@ row in full with what is behind it and the actions that close it, each a
 setting to configure or what closes the gap outside Xmip. The Regulation
 Quest is listed as the Regulation Report, `RegulationReport`, its
 parameter the regulation, its row a requirement and its detail the
-citation, the example a module's Report follows. The Firewall & Proxy Report and its collection live in
+citation, the example a module's Report follows. The Permission, Firewall & Proxy Report and its collection live in
 [xmip-core-report-firewall](firewall/README.md), composed by xmip-core-operate
 through these shared contracts.
 
@@ -108,7 +108,7 @@ A Quest reading a cluster's `cluster.xmip` whole opens as a `Whole`
 its rows findings in `State::WORDS`, refusing a node's own configuration
 (ADR-0072, amendment 2026-12-09): the file is handed in through
 `Installation::cluster`. Three are Xmip's own, each a module of its own
-nested here, which xmip-core-operate lists after the Firewall & Proxy
+nested here, which xmip-core-operate lists after the Permission, Firewall & Proxy
 Report: the Security Report
 ([xmip-core-report-security](security/README.md)), a row per node with
 its identity contexts and ADR-0022's clauses 3 and 4 evaluated on them;
