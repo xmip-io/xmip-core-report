@@ -191,10 +191,11 @@ amendment 2026-11-12), reading a `cluster.xmip` whole, a row per part
 (amendment 2026-12-09): each role, Xmip Storage, its standbys' lag and each
 piece of work — a Receive Location, a Send Port, a Work Process — with the
 nodes it is on, as `configure::redundancy` reads them. A part only one node
-stands for, or none, is a gap with the setting that closes it; Xmip Storage
-with standbys is a gap while a primary that vanishes is waited for, never
-replaced, until a witness is built (ADR-0056, amendment 2026-11-08; open
-problem 45), and says where each standby's lag is seen; a Send Port naming
+stands for, or none, deserves attention. The report distinguishes local
+ownership, planned handover and the optional independent witness.
+With the witness, an election can proceed after a crash. New writes
+still wait for both copies. Database administrators own failover for
+external database clusters. A Send Port naming
 no second Send Location to fail over to says that the Message fails once its
 retries are spent.
 
