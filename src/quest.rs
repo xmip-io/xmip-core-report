@@ -95,6 +95,12 @@ pub trait Installation {
         None
     }
 
+    /// Inventory from the selected cluster only. Never fall back to a
+    /// same-named local node from another environment.
+    fn deployments(&self) -> &[observe::publication::Deployment] {
+        &[]
+    }
+
     /// What the nodes attempted across the firewall, as the publication
     /// handed in says (`observe::Crossing`); none where no publication was
     /// handed in, so nothing is counted.

@@ -234,6 +234,12 @@ impl Installation for Composed {
         self.firewall.as_ref()
     }
 
+    fn deployments(&self) -> &[observe::publication::Deployment] {
+        self.publication
+            .as_ref()
+            .map_or(&[], |data| data.deployments.as_slice())
+    }
+
     fn attempted(&self) -> Option<&[observe::Crossing]> {
         self.attempted.as_deref()
     }

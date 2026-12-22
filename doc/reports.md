@@ -209,6 +209,26 @@ Subscription routes to, a module a Work Process's node is not given, and a
 Party that presents nothing. A Subscription's filter is not judged from the
 file, since a Work Process sets properties no Receive Port promotes.
 
+The selected cluster is the root of the Operations comparison. All Integrations
+shows containment. All Dependencies lists references. All Resources also includes
+unused declarations, with a badge and a tooltip naming the integrations that
+use each one. All Nodes shows placement. Usage follows configuration, so an
+idle route still counts. Secret references show names only.
+
+On an existing `[[xmip_applications]]` entry, optional `parent_integration`
+names its containing integration and `depends_on = ["Shared"]` names other
+integrations it needs. Containment alone does not create a dependency.
+Neither field changes routing. Invalid parents appear as gaps at the root.
+
+The last observation shows modules started and integrations bound on that
+cluster's node. Missing observations are unknown. Other resources show
+configured placement only. Refusals and attempts describe the whole node.
+
+Click a name or press Enter on its link. In Web, Ctrl opens a background
+tab, Ctrl+Shift a foreground tab and Shift a window, subject to browser
+settings. Windows Desktop opens a separate Operations window for any of
+those modifiers. The disclosure arrow expands a branch in place.
+
 The three are opened as the Regulation Report is, on a `cluster.xmip` for
 one of its nodes: `xmip report Resilience --configuration cluster.xmip
 --node <node> [--row <part>]`, `Get-XmipReport -Name Security
