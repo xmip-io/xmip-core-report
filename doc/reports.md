@@ -32,15 +32,21 @@ adds a Report or a Quest to it (ADR-0072, amendment 2026-12-09).
 | --- | --- | --- | --- |
 | Audit | Report | What every Xmip program recorded, with each record's severity (information, warning or error), action and phase, over a time range. | Yes, presented by the audit's reader (`xmip_audit_read_v1`) |
 | Dead Message Queue (DMQ) | Report | The Messages no Subscription matched, kept in each node's Dead Message Queue. | Yes (`xmip_dead_messages_v1`) |
-| Throughput and latency | Report | Each integration's deliveries and the time from a document's drop to its arrival, and each send's steps, as the nodes measured them. | Yes, read by section 25 itself from the running node: [xmip-core-report-throughput](../throughput/README.md) |
+| Throughput and latency | Report | Streams, routed Journeys and deliveries since the node started, with median delivery and send-step times where measured. | Yes, read by section 25 itself from the running node: [xmip-core-report-throughput](../throughput/README.md) |
 | Capacity | Report | Each Storage node's size and how fast it grows, the room left beside it, and each queue's depth. | Yes, read by section 25 itself from the running node: [xmip-core-report-capacity](../capacity/README.md) |
 | Expiring certificates and secrets | Report | The certificates and secrets each node holds, and when each expires. | Yes, read by section 25 itself: [xmip-core-report-expiring](../expiring/README.md) |
 | Parties | Report | The Parties each node recognizes, with the identities each is recognized by and presented with. | Yes, read by section 25 itself: [xmip-core-report-parties](../parties/README.md) |
 | Regulation | Probing report | For each requirement of a regulation, the evidence or the gap a node's configuration shows, and the actions that close a gap. | Yes, below |
 | Permission, Firewall & Proxy | Probing report | Every crossing a node makes or accepts, open or blocked, by the firewall, the proxy or both, and why; what Xmip attempted across it; and, through a proxy, the far end's certificate, its own or an inspecting proxy's. | Yes, below |
 | Security | Probing report | Every identity context, its class and where it runs, and every isolation rule evaluated on it with its result. | Yes, below: [xmip-core-report-security](../security/README.md) |
-| Resilience | Probing report | Every single point of failure, each standby's lag behind its primary, and what a failover would lose. | Yes, below: [xmip-core-report-resilience](../resilience/README.md) |
-| Dependency | Probing report | How each integration is connected within Xmip, and every gap in it with the action that closes it. | Yes, below: [xmip-core-report-application-dependency](../application-dependency/README.md) |
+| Resilience | Probing report | Configured single points of failure, what a failover could lose, and where to check live standby lag. | Yes, below: [xmip-core-report-resilience](../resilience/README.md) |
+| Dependency | Probing report | Integrations, their dependencies, who uses each resource, and what the selected cluster's nodes report as deployed. | Yes, below: [xmip-core-report-application-dependency](../application-dependency/README.md) |
+
+When a publication is supplied, Capacity and Throughput and latency read
+the selected node's measurements from it. Without one they ask the local
+node. Dependency uses published deployments and traffic to compare the
+design with what nodes actually run. Missing publication data cannot
+establish that a resource is installed or that a route is idle.
 
 The Dead Message Queue's Report carries its abbreviation beside its whole
 name, as the GUI's bar shows the view as DMQ, so a novice reads that the
@@ -145,15 +151,18 @@ it from where the Report is composed: *proxy unreachable*, *tunnel
 refused*, *tunnel opened*, or *tunnel opened, certificate another's*,
 where the far end's certificate is not the Party's own, as an inspecting
 proxy's is. The list answers from what is declared and counted, and
-probes nothing; the probe asks the proxy for the crossing's port or its
-protocol's own (open problem 478).
+probes nothing. Proxy bypass checks and tunnel probes use a declared
+crossing port first, then the bound Send Location's explicit port, then
+the protocol default. The runtime verifies the publication's cluster and
+the scope of each crossing. When several peers share a path, an exact
+peer and protocol match takes precedence over the open path fallback.
 
 The command line opens it as `xmip report 'Permission, Firewall & Proxy'
 --configuration <path> --node <node> --publication <path>`, PowerShell as
 `Get-XmipReport -Name 'Permission, Firewall & Proxy' -Configuration <path> -Node
 <node> -Publication <path>`, both taking a publication's file, a name
 holding a space and an ampersand quoted, and the Reports view at
-`/reports?report=Firewall%20%26%20Proxy` with the publication it follows.
+`/reports?report=Permission%2C%20Firewall%20%26%20Proxy` with the publication it follows.
 An inbound attempt the machine's own firewall drops never reaches a node,
 so it is counted nowhere yet (open problem 465). The Reference
 Environment's firewall is
@@ -188,7 +197,7 @@ are in.
 
 It takes in what *Redundancy* and *Fail Over* were named for (ADR-0072,
 amendment 2026-11-12), reading a `cluster.xmip` whole, a row per part
-(amendment 2026-12-09): each role, Xmip Storage, its standbys' lag and each
+(amendment 2026-12-09): each role, Xmip Storage, where to check standby lag and each
 piece of work — a Receive Location, a Send Port, a Work Process — with the
 nodes it is on, as `configure::redundancy` reads them. A part only one node
 stands for, or none, deserves attention. The report distinguishes local
