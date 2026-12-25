@@ -108,12 +108,12 @@ impl<'a> Behind<'a> {
 
     /// Each Location of `located`, on its side, in its order.
     #[must_use]
-    pub fn located(
-        located: impl IntoIterator<Item = (Applies, &'a ConfiguredLocation)>,
+    pub fn located<'b>(
+        located: impl IntoIterator<Item = (Applies, &'b ConfiguredLocation)>,
     ) -> Vec<Self> {
         located
             .into_iter()
-            .map(|(side, location)| Self::location(side, &location.name))
+            .map(|(side, location)| Self::location(side, location.name.clone()))
             .collect()
     }
 }
@@ -194,6 +194,18 @@ impl<'a> Finding<'a> {
     ) -> Self {
         assert!(!actions.is_empty(), "a gap names the actions that close it");
         Self::of(State::Gap, says.into(), behind, actions)
+    }
+
+    /// The node cannot establish its Locations until its bindings read.
+    #[must_use]
+    pub fn unbound(reason: String) -> Self {
+        Self::gap(
+            reason,
+            Vec::new(),
+            vec![Action::outside(
+                "Correct the Application bindings and run the probe again.",
+            )],
+        )
     }
 
     /// Not applicable, saying why, resting on `behind`.

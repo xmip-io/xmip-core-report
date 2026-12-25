@@ -24,7 +24,11 @@ impl Requirement for EncryptionInTransit {
     }
 
     fn probe<'a>(&'a self, installation: &'a dyn Installation) -> Finding<'a> {
-        let located = locations(installation.configuration());
+        let bound = match crate::quest::bound(installation.configuration()) {
+            Ok(bound) => bound,
+            Err(reason) => return Finding::unbound(reason),
+        };
+        let located = locations(installation.configuration(), &bound);
         if located.is_empty() {
             return Finding::not_applicable(
                 "The node has no Receive or Send Location.",
@@ -36,7 +40,7 @@ impl Requirement for EncryptionInTransit {
         let mut actions = Vec::new();
         let mut undeclared = Vec::new();
         for (side, location) in located {
-            let behind = Behind::location(side, &location.name);
+            let behind = Behind::location(side, location.name.clone());
             match installation.wire(location, side) {
                 Wire::Encrypted => encrypted.push(behind),
                 Wire::Plain => {

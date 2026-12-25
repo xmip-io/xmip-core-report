@@ -232,22 +232,28 @@ pub enum AtRest {
 /// then each Send Location, in the order the file gives them. The one order
 /// every requirement that reads the Locations shows them in.
 #[must_use]
-pub fn locations(configuration: &XmipConfigurationDocument) -> Vec<(Applies, &ConfiguredLocation)> {
+pub fn locations<'a>(
+    configuration: &'a XmipConfigurationDocument,
+    bound: &'a Bound,
+) -> Vec<(Applies, &'a ConfiguredLocation)> {
     configuration
         .receive_locations
         .iter()
+        .chain(&bound.receive_locations)
         .map(|location| (Applies::Receive, location))
-        .chain(sends(configuration))
+        .chain(sends(configuration, bound))
         .collect()
 }
 
 /// Every Send Location of `configuration` with its side, in the order the
 /// file gives them.
-pub fn sends(
-    configuration: &XmipConfigurationDocument,
-) -> impl Iterator<Item = (Applies, &ConfiguredLocation)> {
+pub fn sends<'a>(
+    configuration: &'a XmipConfigurationDocument,
+    bound: &'a Bound,
+) -> impl Iterator<Item = (Applies, &'a ConfiguredLocation)> {
     configuration
         .send_locations
         .iter()
+        .chain(&bound.send_locations)
         .map(|location| (Applies::Send, location))
 }
