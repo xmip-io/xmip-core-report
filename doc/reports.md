@@ -304,8 +304,8 @@ node's configuration says today — encryption at rest from the data domains
 and `[store]`, encryption on each Receive and Send Location's wire as its
 technology declares it, and the audit — and shows each requirement Xmip
 does not close itself as a gap whose action says what closes it outside
-Xmip today (ADR-0072, amendment 2026-12-09): how long data is kept (a node
-reads no retention window), erasure and
+Xmip today (ADR-0072, amendment 2026-12-09): how long Messages are kept
+(`[retention]` limits the audit alone), erasure and
 finding one data subject's data, masking personal data in logs and traces,
 declaring the flows that carry personal data, and transfers outside the
 European Union. ADR-0072 lists the nine with their articles.
