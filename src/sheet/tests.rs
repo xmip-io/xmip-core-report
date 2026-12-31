@@ -1,5 +1,5 @@
 use serde_json::json;
-use xcore::StreamId;
+use xcore::XmipStreamId;
 use xcore::settings::Applies;
 
 use crate::finding::{Action, Behind, Finding};
@@ -20,7 +20,7 @@ fn sheet() -> Sheet<'static> {
                 says: "Kept until the new year.".into(),
                 behind: vec![
                     Behind::location(Applies::Receive, "in"),
-                    Behind::Stream(StreamId::new(1)),
+                    Behind::Stream(XmipStreamId::new(1)),
                     Behind::Record("ADR-0045"),
                 ],
                 actions: Vec::new(),
@@ -74,7 +74,7 @@ fn one_row_in_full_says_what_is_behind_it_and_what_closes_it_by_kind() {
         first["full"]["behind"],
         json!([
             { "kind": "location", "side": "receive", "name": "in" },
-            { "kind": "stream", "stream": StreamId::new(1).to_string() },
+            { "kind": "stream", "stream": XmipStreamId::new(1).to_string() },
             { "kind": "record", "record": "ADR-0045" },
         ])
     );

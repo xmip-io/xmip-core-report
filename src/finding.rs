@@ -14,7 +14,7 @@
 use std::borrow::Cow;
 
 use configure::ConfiguredLocation;
-use xcore::StreamId;
+use xcore::XmipStreamId;
 use xcore::settings::Applies;
 
 /// A requirement's state: Xmip's own fixed answer, so a closed set.
@@ -58,7 +58,7 @@ pub enum Behind<'a> {
     /// Report read a cluster's file for itself alone.
     Location { side: Applies, name: Cow<'a, str> },
     /// A Stream, by its identifier.
-    Stream(StreamId),
+    Stream(XmipStreamId),
     /// A setting, by its key in the node's configuration — `store.key_store`
     /// — and the value it has there.
     Setting {
