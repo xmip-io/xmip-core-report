@@ -92,7 +92,7 @@ transports' configuration. A hand-written network document describes what
 someone believed the estate did when they wrote it, which is the failure
 mode this replaces.
 
-Its Quest, `FirewallQuest` (`xmip-core-report-firewall/src/lib.rs`; ADR-0072, amendments
+Its Quest, `FirewallQuest` (`module/core/operation/report/firewall/src/lib.rs`; ADR-0072, amendments
 2026-12-08 and 2026-12-10; ADR-0079), takes no parameter and probes every
 node of the cluster whose file it is opened over. Each **crossing** a node
 makes or accepts is a row — inbound first, its operate listener, its
