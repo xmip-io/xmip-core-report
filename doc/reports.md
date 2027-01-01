@@ -98,7 +98,10 @@ node of the cluster whose file it is opened over. Each **crossing** a node
 makes or accepts is a row — inbound first, its operate listener, its
 Storage listener where it keeps Xmip Storage and each Receive Location
 placed on it; then each operate listener and Storage node it reaches and
-each Send Port placed on it — named by its node, direction, protocol, port
+each Send Port placed on it; and last what its machine itself needs of the
+network, its name server (port 53, UDP and TCP), for a Windows machine its
+domain controller, and for a node that is online the way out through the
+gateway — named by its node, direction, protocol, port
 or path and other side. Each answers three things:
 
 - **Open or blocked**, its state, in the order the rows are set out and
@@ -116,7 +119,11 @@ firewall`, read from beside it (`xmip-core-firewall`, the one check the
 System Tests' far ends enforce): *open* where an opening lets the crossing
 through, or it stays inside the cluster; *closed* where none does, a
 Location behind the firewall shown once for every far end of its side;
-*not declared* where no firewall or no far end is named. The proxy
+*not declared* where no firewall or no far end is named. What a machine needs
+is open where the firewall's `[[infrastructure]]` lets its node reach it, the
+machines being those `[environment]` names as `domain_controller` and
+`gateway`, and no proxy carries it; its cause says first what it is, as `name
+server: firewall open, proxy reached directly`. The proxy
 settings are the infrastructure's, which on machines are the platform's
 and the environment's and which the file the cluster's file names in
 `[environment] proxy` stands in for, and each node's own `[proxy]` where
